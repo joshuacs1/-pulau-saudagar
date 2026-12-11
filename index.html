@@ -1,0 +1,2671 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Pulau Saudagar — Catan Universe Edition</title>
+<meta name="claude:search" content="Game papan strategi bergiliran di pulau heksagonal untuk 2–4 pemain. Satu layar menjadi papan meja dengan kode QR, dan tiap pemain memindai QR untuk mengendalikan giliran dari ponselnya: lempar dadu, kumpulkan bahan, bangun jalan, rumah dan kota. Mirip game papan perdagangan dan pemukiman klasik (Catan).">
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #d9ebef;
+      --bg-grad: radial-gradient(circle at 20% 10%, #ecf7f9 0%, #cce4ea 55%, #b5d7e0 100%);
+      --sea: #1e6e94;
+      --sea-deep: #11435c;
+      --ink: #16262b;
+      --ink-muted: #4b6168;
+      --panel: #fffcf5;
+      --panel-alt: #f3e8d2;
+      --line: #cdb384;
+      --btn: #5c3818;
+      --btn-hover: #754820;
+      --btnt: #fffdf8;
+      --accent: #d9731e;
+      --accent-soft: rgba(217, 115, 30, 0.14);
+      --danger: #c62828;
+      --warn: #d97706;
+      --success: #1f7a3e;
+      --shadow: 0 12px 30px rgba(17, 36, 42, 0.14);
+      color-scheme: light;
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #0b1519;
+      --bg-grad: radial-gradient(circle at 20% 10%, #13252c 0%, #0b1519 65%, #070e11 100%);
+      --sea: #15455c;
+      --sea-deep: #0b2938;
+      --ink: #f2e8d5;
+      --ink-muted: #a39984;
+      --panel: #172124;
+      --panel-alt: #202d31;
+      --line: #4e3f25;
+      --btn: #e0ac58;
+      --btn-hover: #efc072;
+      --btnt: #181005;
+      --accent: #f39237;
+      --accent-soft: rgba(243, 146, 55, 0.16);
+      --danger: #ef5350;
+      --warn: #f59e0b;
+      --success: #34c768;
+      --shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
+      color-scheme: dark;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background: var(--bg-grad);
+      color: var(--ink);
+      font-family: "Baloo 2", system-ui, -apple-system, sans-serif;
+      line-height: 1.35;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 14px;
+      background: color-mix(in srgb, var(--panel) 95%, transparent);
+      backdrop-filter: blur(10px);
+      border-bottom: 3px solid var(--line);
+      flex-wrap: wrap;
+    }
+
+    .brand { display: flex; align-items: center; gap: 8px; font-size: 1.2rem; font-weight: 800; }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--panel-alt);
+      border: 2px solid var(--line);
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .timer-wrap {
+      display: inline-flex;
+      flex-direction: column;
+      background: var(--panel);
+      border: 2px solid var(--success);
+      border-radius: 12px;
+      padding: 2px 10px;
+      min-width: 96px;
+      overflow: hidden;
+    }
+    .timer-wrap.warn { border-color: var(--warn); }
+    .timer-wrap.low {
+      background: var(--danger);
+      border-color: var(--danger);
+      color: #ffffff;
+      animation: pulseAlert 0.65s infinite alternate;
+    }
+    .timer-text { font-size: 0.88rem; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; line-height: 1.15; }
+    .timer-bar-bg { height: 4px; width: 100%; background: rgba(128,128,128,0.25); border-radius: 99px; margin-top: 2px; overflow: hidden; }
+    .timer-bar-fill { height: 100%; width: 100%; background: var(--success); transition: width 0.35s linear, background 0.3s ease; }
+    .timer-wrap.warn .timer-bar-fill { background: var(--warn); }
+    .timer-wrap.low .timer-bar-fill { background: #ffffff; }
+
+    @keyframes pulseAlert { from { transform: scale(1); } to { transform: scale(1.05); } }
+
+    .top-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+    .container { max-width: 1420px; margin: 0 auto; padding: 12px; display: grid; gap: 14px; grid-template-columns: 1fr; }
+    @media (min-width: 980px) {
+      .container.duel-layout { grid-template-columns: minmax(0, 1.52fr) minmax(390px, 1fr); align-items: start; }
+    }
+    .container.phone-layout { max-width: 580px; grid-template-columns: 1fr; }
+    .lobby-container { max-width: 960px; margin: 14px auto; padding: 0 12px 28px; }
+
+    .card { background: var(--panel); border: 3px solid var(--line); border-radius: 22px; padding: 14px; box-shadow: var(--shadow); }
+    .subcard { background: var(--panel-alt); border: 2px solid var(--line); border-radius: 15px; padding: 10px 12px; margin-top: 9px; }
+
+    button, select, input {
+      font-family: inherit;
+      font-size: 0.94rem;
+      font-weight: 700;
+      border-radius: 12px;
+      border: 2px solid var(--btn);
+      padding: 8px 13px;
+      background: var(--btn);
+      color: var(--btnt);
+      cursor: pointer;
+      transition: transform 0.1s ease, background 0.15s ease, opacity 0.15s ease;
+    }
+    button:hover:not(:disabled) { background: var(--btn-hover); transform: translateY(-1px); }
+    button:active:not(:disabled) { transform: translateY(1px); }
+    button.outline { background: transparent; color: var(--ink); }
+    button.outline:hover:not(:disabled) { background: var(--panel-alt); }
+    button.active-tool { background: var(--accent); border-color: var(--accent); color: #ffffff; box-shadow: 0 0 0 3px var(--accent-soft); }
+    button.cta-start { background: linear-gradient(135deg, #1f7a3e 0%, #2d9c52 100%); border-color: #165b2d; color: #ffffff; }
+    button.cta-start:hover:not(:disabled) { background: linear-gradient(135deg, #258f49 0%, #34b05e 100%); }
+    button.sm { padding: 5px 10px; font-size: 0.83rem; border-radius: 10px; }
+    button.big-thumb { padding: 11px 16px; font-size: 1.02rem; min-height: 46px; }
+    button:disabled { opacity: 0.38; cursor: not-allowed; transform: none; }
+    select, input { background: var(--panel); color: var(--ink); cursor: pointer; }
+    input { cursor: text; }
+
+    .row { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin: 7px 0; }
+
+    .board-frame {
+      position: relative;
+      background: radial-gradient(circle at center, var(--sea) 0%, var(--sea-deep) 100%);
+      border: 3px solid var(--line);
+      border-radius: 24px;
+      padding: 8px 10px 12px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .board-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 2px 6px 8px; color: #ffffff; flex-wrap: wrap; }
+    svg#board { width: 100%; height: auto; max-height: 72dvh; display: block; user-select: none; touch-action: manipulation; }
+    .board-tip { margin-top: 6px; background: color-mix(in srgb, var(--panel) 95%, transparent); color: var(--ink); border: 2px solid var(--line); border-radius: 12px; padding: 6px 12px; font-size: 0.88rem; font-weight: 700; text-align: center; }
+
+    .res-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 8px 0; }
+    .res-box { border-radius: 14px; padding: 7px 4px; text-align: center; color: #ffffff; font-weight: 800; box-shadow: inset 0 -3px 0 rgba(0,0,0,0.25); }
+    .res-box .ico { font-size: 1.35rem; line-height: 1.1; }
+    .res-box .num { font-size: 1.4rem; line-height: 1.05; }
+    .res-box .nm  { font-size: 0.72rem; opacity: 0.94; }
+
+    .player-card { background: var(--panel-alt); border: 2px solid var(--line); border-radius: 15px; padding: 9px 11px; margin-bottom: 7px; }
+    .player-card.turn-now { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 13%, var(--panel-alt)); }
+    .vp-bar-bg { height: 8px; border-radius: 999px; background: rgba(128,128,128,0.22); overflow: hidden; margin-top: 6px; }
+    .vp-bar-fill { height: 100%; border-radius: 999px; transition: width 0.35s ease; }
+    .dot { display: inline-block; width: 14px; height: 14px; border-radius: 50%; margin-right: 6px; vertical-align: middle; border: 2px solid #181818; }
+
+    .banner { background: var(--panel-alt); border-left: 5px solid var(--accent); border-radius: 12px; padding: 9px 12px; font-weight: 700; font-size: 0.96rem; margin-bottom: 8px; }
+    .banner.my-turn-banner { border-left-color: var(--success); background: color-mix(in srgb, var(--success) 14%, var(--panel-alt)); }
+
+    .dice-chip { display: inline-flex; align-items: center; gap: 6px; background: var(--panel-alt); border: 2px solid var(--line); border-radius: 12px; padding: 3px 11px; font-size: 1.12rem; font-weight: 800; }
+
+    #diceOverlay {
+      position: fixed; left: 50%; top: 50%;
+      transform: translate(-50%, -50%) scale(0.82);
+      background: var(--panel); color: var(--ink);
+      border: 4px solid var(--accent); border-radius: 28px;
+      padding: 16px 34px; font-size: clamp(2.4rem, 7.5vw, 4.8rem); font-weight: 800;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.5);
+      opacity: 0; pointer-events: none; z-index: 60;
+      transition: opacity 0.22s ease, transform 0.22s ease; white-space: nowrap;
+    }
+    #diceOverlay.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+
+    .pulse-slot { animation: slotPulse 0.85s infinite alternate ease-in-out; cursor: pointer; }
+    @keyframes slotPulse { from { opacity: 1; } to { opacity: 0.35; } }
+    .hex-enter { animation: hexPop 0.48s backwards cubic-bezier(0.3, 1.45, 0.5, 1); transform-box: fill-box; transform-origin: center; }
+    @keyframes hexPop { from { transform: scale(0.25) rotate(-14deg); opacity: 0; } }
+    .piece-enter { animation: piecePop 0.42s cubic-bezier(0.3, 1.6, 0.5, 1); transform-box: fill-box; transform-origin: center; }
+    @keyframes piecePop { from { transform: scale(0); } }
+
+    .dev-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin-top: 6px; }
+    .dev-btn { text-align: left; padding: 8px 10px; line-height: 1.2; }
+    .dev-btn small { display: block; font-weight: 500; font-size: 0.76rem; opacity: 0.9; margin-top: 2px; }
+
+    .log-box { max-height: 145px; overflow-y: auto; font-size: 0.83rem; display: flex; flex-direction: column; gap: 4px; }
+    .log-item { padding: 4px 8px; border-radius: 8px; background: var(--panel); border: 1px solid var(--line); }
+
+    .qr-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 12px; margin-top: 10px; }
+    .qr-card { background: #ffffff; color: #162226; border: 3px solid var(--line); border-radius: 16px; padding: 12px 10px; text-align: center; box-shadow: 0 6px 16px rgba(0,0,0,0.08); }
+    .qr-mount { width: 158px; height: 158px; margin: 8px auto; background: #ffffff; border: 2px solid #cbd5e1; border-radius: 12px; padding: 6px; display: flex; align-items: center; justify-content: center; }
+    .qr-mount svg { width: 150px; height: 150px; display: block; shape-rendering: crispEdges; }
+
+    .url-warning-box { background: color-mix(in srgb, var(--warn) 14%, var(--panel)); border: 2px solid var(--warn); border-radius: 14px; padding: 10px 12px; text-align: left; margin: 10px 0; }
+    .mode-grid { display: grid; grid-template-columns: 1fr; gap: 10px; margin: 8px 0; }
+    @media (min-width: 640px) { .mode-grid { grid-template-columns: 1fr 1fr; } }
+    .mode-tile { border: 3px solid var(--line); border-radius: 16px; padding: 11px 13px; background: var(--panel-alt); text-align: left; cursor: pointer; }
+    .mode-tile.selected { border-color: var(--accent); background: var(--accent-soft); }
+
+    .modal-bg { position: fixed; inset: 0; background: rgba(10, 19, 23, 0.72); display: flex; align-items: center; justify-content: center; padding: 14px; z-index: 80; }
+    .modal-card { background: var(--panel); color: var(--ink); border: 3px solid var(--line); border-radius: 22px; padding: 18px; max-width: 620px; width: 100%; max-height: 88dvh; overflow-y: auto; box-shadow: 0 24px 60px rgba(0,0,0,0.5); }
+
+    @media (orientation: landscape) and (max-height: 520px) {
+      .container.phone-layout { max-width: 100%; padding: 6px 10px; }
+      .res-box { padding: 4px 2px; }
+      .res-box .ico { font-size: 1.05rem; }
+      .res-box .num { font-size: 1.15rem; }
+    }
+
+    .hidden { display: none !important; }
+  </style>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script>
+    // ===== TEMPEL KONFIGURASI FIREBASE ANDA DI SINI =====
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyCcE1jEb-3uO-NIgrNCjbfz16QOcTyG8ko",
+      authDomain: "pulau-saudagar.firebaseapp.com",
+      projectId: "pulau-saudagar",
+      storageBucket: "pulau-saudagar.firebasestorage.app",
+      messagingSenderId: "756791510619",
+      appId: "1:756791510619:web:5658ec1852f120a04b617e"
+    };
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span>🏝️ Pulau Saudagar</span>
+      <span id="badgeConn" class="pill">🟡 Menyambung…</span>
+      <span id="badgeMode" class="pill">Catan Universe</span>
+    </div>
+    <div class="top-actions">
+      <div id="topTurnTimerWrap" class="timer-wrap hidden" title="Sisa Waktu Giliran">
+        <div id="topTurnTimerText" class="timer-text">⏱ 01:00</div>
+        <div class="timer-bar-bg"><div id="topTurnTimerBar" class="timer-bar-fill"></div></div>
+      </div>
+      <span id="topMatchTimer" class="pill hidden" title="Total Durasi Pertandingan">🕰 00:00</span>
+      <button id="btnQRTop" class="outline sm hidden" onclick="toggleQRModal()">📱 QR & Link HP</button>
+      <button id="btnSound" class="outline sm" onclick="toggleSound()">🔊 Suara</button>
+      <button id="btnTheme" class="outline sm" onclick="toggleTheme()">🌓 Tema</button>
+      <button class="outline sm" onclick="openRulesModal()">📖 Aturan</button>
+      <button id="btnMenu" class="outline sm hidden" onclick="confirmBackToLobby()">🆕 Room Baru</button>
+    </div>
+  </header>
+
+  <main id="appRoot">
+    <div class="lobby-container">
+      <div class="card" style="text-align:center">
+        <h2>🏝️ Memuat Pulau Saudagar…</h2>
+      </div>
+    </div>
+  </main>
+
+  <div id="diceOverlay" aria-hidden="true"></div>
+  <div id="modalHost"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // =========================================================================
+      // 1. GENERATOR QR CODE SVG MURNI BUILT-IN (TANPA CDN, ISO/IEC 18004)
+      //    Mendukung Versi 1-6 (hingga 106 karakter Byte Mode, ECC Level L)
+      // =========================================================================
+      const PureQR = (function () {
+        const EXP = new Uint8Array(512);
+        const LOG = new Uint8Array(256);
+        let x = 1;
+        for (let i = 0; i < 255; i++) {
+          EXP[i] = x;
+          LOG[x] = i;
+          x <<= 1;
+          if (x & 0x100) x ^= 0x11d;
+        }
+        for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
+
+        function gfMul(a, b) {
+          return a === 0 || b === 0 ? 0 : EXP[LOG[a] + LOG[b]];
+        }
+
+        function rsGeneratorPoly(ecLen) {
+          let poly = [1];
+          for (let i = 0; i < ecLen; i++) {
+            const next = new Array(poly.length + 1).fill(0);
+            const factor = EXP[i];
+            for (let j = 0; j < poly.length; j++) {
+              next[j] ^= poly[j];
+              next[j + 1] ^= gfMul(poly[j], factor);
+            }
+            poly = next;
+          }
+          return poly;
+        }
+
+        function rsEncode(data, ecLen) {
+          const gen = rsGeneratorPoly(ecLen);
+          const msg = data.concat(new Array(ecLen).fill(0));
+          for (let i = 0; i < data.length; i++) {
+            const coef = msg[i];
+            if (coef !== 0) {
+              for (let j = 0; j < gen.length; j++) {
+                msg[i + j] ^= gfMul(gen[j], coef);
+              }
+            }
+          }
+          return msg.slice(data.length);
+        }
+
+        // Kapasitas Byte Mode Level L untuk Versi 1..6
+        const VERSIONS = [
+          null,
+          { v: 1, size: 21, total: 26, data: 19, ec: 7, align: [] },
+          { v: 2, size: 25, total: 44, data: 34, ec: 10, align: [6, 18] },
+          { v: 3, size: 29, total: 70, data: 55, ec: 15, align: [6, 22] },
+          { v: 4, size: 33, total: 100, data: 80, ec: 20, align: [6, 26] },
+          { v: 5, size: 37, total: 134, data: 108, ec: 26, align: [6, 30] },
+          { v: 6, size: 41, total: 172, data: 136, ec: 36, align: [6, 34] }
+        ];
+
+        function buildMatrix(text) {
+          const bytes = [];
+          for (let i = 0; i < text.length; i++) {
+            const c = text.charCodeAt(i);
+            if (c < 0x80) bytes.push(c);
+            else if (c < 0x800) {
+              bytes.push(0xc0 | (c >> 6), 0x80 | (c & 0x3f));
+            } else {
+              bytes.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 0x3f), 0x80 | (c & 0x3f));
+            }
+          }
+
+          let spec = null;
+          for (let v = 1; v <= 6; v++) {
+            if (bytes.length + 2 <= VERSIONS[v].data) {
+              spec = VERSIONS[v];
+              break;
+            }
+          }
+          if (!spec) {
+            // Pangkas aman jika URL terlalu panjang (>134 byte)
+            bytes.length = 132;
+            spec = VERSIONS[6];
+          }
+
+          const bits = [];
+          const pushBits = (val, len) => {
+            for (let i = len - 1; i >= 0; i--) bits.push((val >> i) & 1);
+          };
+
+          // Mode Byte (0100) + panjang 8-bit
+          pushBits(0b0100, 4);
+          pushBits(bytes.length, 8);
+          for (let i = 0; i < bytes.length; i++) pushBits(bytes[i], 8);
+
+          const maxBits = spec.data * 8;
+          pushBits(0, Math.min(4, maxBits - bits.length));
+          while (bits.length % 8 !== 0) bits.push(0);
+
+          const codewords = [];
+          for (let i = 0; i < bits.length; i += 8) {
+            let b = 0;
+            for (let j = 0; j < 8; j++) b = (b << 1) | bits[i + j];
+            codewords.push(b);
+          }
+
+          const pads = [0xec, 0x11];
+          let pIdx = 0;
+          while (codewords.length < spec.data) {
+            codewords.push(pads[pIdx % 2]);
+            pIdx++;
+          }
+
+          const ecWords = rsEncode(codewords, spec.ec);
+          const allWords = codewords.concat(ecWords);
+
+          const N = spec.size;
+          const mod = Array.from({ length: N }, () => new Array(N).fill(null));
+          const reserved = Array.from({ length: N }, () => new Array(N).fill(false));
+
+          function setFunc(r, c, val) {
+            if (r >= 0 && r < N && c >= 0 && c < N) {
+              mod[r][c] = val ? 1 : 0;
+              reserved[r][c] = true;
+            }
+          }
+
+          function drawFinder(r0, c0) {
+            for (let r = -1; r <= 7; r++) {
+              for (let c = -1; c <= 7; c++) {
+                const inBox = r >= 0 && r <= 6 && c >= 0 && c <= 6;
+                const dark =
+                  inBox &&
+                  (r === 0 || r === 6 || c === 0 || c === 6 || (r >= 2 && r <= 4 && c >= 2 && c <= 4));
+                setFunc(r0 + r, c0 + c, dark);
+              }
+            }
+          }
+
+          drawFinder(0, 0);
+          drawFinder(0, N - 7);
+          drawFinder(N - 7, 0);
+
+          // Alignment pattern
+          if (spec.align.length) {
+            const pos = spec.align;
+            for (let i = 0; i < pos.length; i++) {
+              for (let j = 0; j < pos.length; j++) {
+                const ar = pos[i], ac = pos[j];
+                if (reserved[ar][ac]) continue;
+                for (let dr = -2; dr <= 2; dr++) {
+                  for (let dc = -2; dc <= 2; dc++) {
+                    const dark = Math.abs(dr) === 2 || Math.abs(dc) === 2 || (dr === 0 && dc === 0);
+                    setFunc(ar + dr, ac + dc, dark);
+                  }
+                }
+              }
+            }
+          }
+
+          // Timing patterns
+          for (let i = 8; i < N - 8; i++) {
+            setFunc(6, i, i % 2 === 0);
+            setFunc(i, 6, i % 2 === 0);
+          }
+
+          // Dark module + reservasi format info
+          setFunc(N - 8, 8, true);
+          for (let i = 0; i < 9; i++) {
+            if (!reserved[8][i]) reserved[8][i] = true;
+            if (!reserved[i][8]) reserved[i][8] = true;
+          }
+          for (let i = 0; i < 8; i++) {
+            reserved[8][N - 1 - i] = true;
+            reserved[N - 1 - i][8] = true;
+          }
+
+          // Isi bit data zig-zag dengan Mask 0 ((r + c) % 2 === 0)
+          const stream = [];
+          for (let i = 0; i < allWords.length; i++) {
+            for (let b = 7; b >= 0; b--) stream.push((allWords[i] >> b) & 1);
+          }
+
+          let bitPtr = 0;
+          let up = true;
+          for (let col = N - 1; col > 0; col -= 2) {
+            if (col === 6) col--;
+            for (let step = 0; step < N; step++) {
+              const r = up ? N - 1 - step : step;
+              for (let dx = 0; dx < 2; dx++) {
+                const c = col - dx;
+                if (!reserved[r][c]) {
+                  const rawBit = bitPtr < stream.length ? stream[bitPtr++] : 0;
+                  const maskBit = (r + c) % 2 === 0 ? 1 : 0;
+                  mod[r][c] = rawBit ^ maskBit;
+                }
+              }
+            }
+            up = !up;
+          }
+
+          // Format info: ECC Level L (01) + Mask 0 (000) => 15-bit: 0x77c4 (111011111000100)
+          const fmt = 0x77c4;
+          for (let i = 0; i < 15; i++) {
+            const bit = (fmt >> i) & 1;
+            // Salinan 1
+            if (i < 6) mod[i][8] = bit;
+            else if (i < 8) mod[i + 1][8] = bit;
+            else mod[N - 15 + i][8] = bit;
+            // Salinan 2
+            if (i < 8) mod[8][N - 1 - i] = bit;
+            else if (i < 9) mod[8][15 - i] = bit;
+            else mod[8][14 - i] = bit;
+          }
+
+          return mod;
+        }
+
+        function toSVG(text) {
+          const mod = buildMatrix(text);
+          const N = mod.length;
+          const quiet = 4;
+          const total = N + quiet * 2;
+          let rects = "";
+          for (let r = 0; r < N; r++) {
+            for (let c = 0; c < N; c++) {
+              if (mod[r][c]) {
+                rects += `<rect x="${c + quiet}" y="${r + quiet}" width="1" height="1"/>`;
+              }
+            }
+          }
+          return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${total} ${total}" width="150" height="150" role="img" aria-label="QR Code">${
+            `<rect width="${total}" height="${total}" fill="#ffffff"/>`
+          }<g fill="#0f172a">${rects}</g></svg>`;
+        }
+
+        return { toSVG };
+      })();
+
+      // =========================================================================
+      // 2. DETEKSI LINK PUBLIK & CUSTOM SHARE URL
+      // =========================================================================
+      const CLAUDE_URL = "";
+      let customPublicBaseUrl = "";
+      try {
+        customPublicBaseUrl = localStorage.getItem("ps_public_url") || "";
+      } catch (_) {}
+
+      function detectShareEnvironment() {
+        if (/^https:\/\/claude\.ai\//.test(CLAUDE_URL) && CLAUDE_URL.indexOf("PLACEHOLDER") < 0) return { valid: true, baseUrl: CLAUDE_URL, source: "claude" };
+        const href = String(window.location.href || "");
+        const isSandbox =
+          !href ||
+          href.startsWith("about:") ||
+          href.startsWith("blob:") ||
+          href.startsWith("data:") ||
+          href.startsWith("file:");
+
+        if (customPublicBaseUrl && /^https?:\/\//i.test(customPublicBaseUrl)) {
+          return { valid: true, baseUrl: customPublicBaseUrl.split("#")[0].split("?")[0], source: "custom" };
+        }
+        if (!isSandbox && /^https?:\/\//i.test(href)) {
+          return { valid: true, baseUrl: href.split("#")[0].split("?")[0], source: "auto" };
+        }
+        return { valid: false, baseUrl: "https://gemini.google.com/share", source: "sandbox" };
+      }
+
+      function buildPlayerJoinUrl(roomCode, playerNumber) {
+        const env = detectShareEnvironment();
+        const tag = `r-${roomCode}-p${playerNumber}`;
+        return `${env.baseUrl}#${tag}`;
+      }
+
+      window.saveCustomPublicUrl = function (val) {
+        const clean = String(val || "").trim();
+        customPublicBaseUrl = clean;
+        try {
+          if (clean) localStorage.setItem("ps_public_url", clean);
+          else localStorage.removeItem("ps_public_url");
+        } catch (_) {}
+        sfx.tap();
+        render();
+        const host = document.getElementById("modalHost");
+        if (host && host.innerHTML && S) {
+          host.innerHTML = "";
+          window.toggleQRModal();
+        }
+      };
+
+      // =========================================================================
+      // 3. DATA PERMAINAN, ATURAN CATAN & AUDIO WEB AUDIO API
+      // =========================================================================
+      const RES = {
+        kayu:   { label: "Kayu",   color: "#3a7d38", icon: "🌲" },
+        bata:   { label: "Bata",   color: "#b4532a", icon: "🧱" },
+        gandum: { label: "Gandum", color: "#c69214", icon: "🌾" },
+        domba:  { label: "Domba",  color: "#67a643", icon: "🐑" },
+        batu:   { label: "Batu",   color: "#636d78", icon: "🪨" }
+      };
+      const RES_KEYS = Object.keys(RES);
+
+      const PALETTE = [
+        { name: "Merah",  hex: "#d62839" },
+        { name: "Biru",   hex: "#1d6fd6" },
+        { name: "Oranye", hex: "#ef7e1a" },
+        { name: "Ungu",   hex: "#8638be" },
+        { name: "Hijau",  hex: "#239446" },
+        { name: "Emas",   hex: "#dfa913" }
+      ];
+
+      const COST = {
+        road:   { kayu: 1, bata: 1 },
+        settle: { kayu: 1, bata: 1, gandum: 1, domba: 1 },
+        city:   { gandum: 2, batu: 3 },
+        dev:    { gandum: 1, domba: 1, batu: 1 }
+      };
+
+      const DEV_META = {
+        k: { title: "Prajurit ⚔️",       desc: "Geser Perampok & curi 1 bahan lawan" },
+        v: { title: "Poin Kemenangan ⭐", desc: "+1 Poin (rahasia sampai menang)" },
+        r: { title: "Bangun Jalan 🛣️",   desc: "Pasang 2 jalan gratis" },
+        p: { title: "Panen Melimpah 🎁", desc: "Ambil 2 bahan bebas dari Bank" },
+        m: { title: "Monopoli 💰",       desc: "Ambil semua 1 jenis bahan dari lawan" }
+      };
+
+      const DICE_GLYPHS = ["⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
+
+      let soundOn = true;
+      let actx = null;
+      function beep(freq, type, dur, vol, delay) {
+        if (!soundOn) return;
+        try {
+          if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+          if (actx.state === "suspended") actx.resume();
+          const t = actx.currentTime + (delay || 0);
+          const o = actx.createOscillator();
+          const g = actx.createGain();
+          o.type = type || "sine";
+          o.frequency.setValueAtTime(freq, t);
+          g.gain.setValueAtTime(vol || 0.1, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + (dur || 0.1));
+          o.connect(g);
+          g.connect(actx.destination);
+          o.start(t);
+          o.stop(t + (dur || 0.1));
+        } catch (_) {}
+      }
+
+      const sfx = {
+        tap: function () { beep(540, "triangle", 0.06, 0.08, 0); },
+        build: function () { beep(340, "triangle", 0.09, 0.11, 0); beep(520, "triangle", 0.13, 0.11, 0.07); },
+        dice: function () { for (let i = 0; i < 4; i++) beep(220 + Math.random() * 260, "square", 0.05, 0.05, i * 0.06); },
+        rob: function () { beep(180, "sawtooth", 0.2, 0.11, 0); beep(135, "sawtooth", 0.24, 0.11, 0.14); },
+        tickWarn: function () { beep(880, "sine", 0.07, 0.07, 0); },
+        turnBell: function () { beep(660, "triangle", 0.1, 0.12, 0); beep(880, "triangle", 0.14, 0.12, 0.09); },
+        win: function () { [523, 659, 784, 1046].forEach(function (f, i) { beep(f, "triangle", 0.22, 0.13, i * 0.1); }); }
+      };
+
+      window.toggleSound = function () {
+        soundOn = !soundOn;
+        const btn = document.getElementById("btnSound");
+        if (btn) btn.textContent = soundOn ? "🔊 Suara" : "🔇 Bisu";
+        if (soundOn) sfx.tap();
+      };
+
+      try {
+        const dark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.dataset.theme = dark ? "dark" : "light";
+      } catch (_) {}
+
+      window.toggleTheme = function () {
+        document.documentElement.dataset.theme =
+          document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+        sfx.tap();
+      };
+
+      // =========================================================================
+      // 4. SINKRONISASI MULTI-LAPIS (BROADCASTCHANNEL + LOCALSTORAGE + REST POLL)
+      // =========================================================================
+      const ROOM_PREFIX = "ps_room_";
+      let bc = null;
+      try {
+        if ("BroadcastChannel" in window) {
+          bc = new BroadcastChannel("pulau_saudagar_sync");
+          bc.onmessage = function (ev) {
+            const msg = ev.data;
+            if (!msg || !msg.code || !msg.state) return;
+            const targetCode = S ? S.roomCode : route.room;
+            if (targetCode && msg.code === targetCode) {
+              applyIncomingState(msg.state);
+            }
+          };
+        }
+      } catch (_) {}
+
+      window.addEventListener("storage", function (ev) {
+        if (!ev.key || !ev.key.startsWith(ROOM_PREFIX) || !ev.newValue) return;
+        try {
+          const parsed = JSON.parse(ev.newValue);
+          const targetCode = S ? S.roomCode : route.room;
+          if (parsed && targetCode && parsed.roomCode === targetCode) {
+            applyIncomingState(parsed);
+          }
+        } catch (_) {}
+      });
+
+      // Sinkronisasi lintas perangkat lewat penyimpanan bersama Claude (db)
+      const CloudSync = (function () {
+        let db = null;
+        let subCode = null;
+        let unsub = null;
+
+        function setConnBadge(online) {
+          const el = document.getElementById("badgeConn");
+          if (!el) return;
+          el.textContent = online ? "🟢 Online Sync" : "🟡 Sync Lokal (Tab/Perangkat)";
+        }
+
+        const ready = (async function () {
+          try {
+            if (window.claude && window.claude.use) {
+              db = await Promise.race([
+                window.claude.use("db"),
+                new Promise(function (r) { setTimeout(function () { r(null); }, 10000); })
+              ]);
+            }
+            if (!db && window.firebase && FIREBASE_CONFIG.apiKey.indexOf("ISI") !== 0) {
+              if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+              db = firebase.firestore();
+            }
+          } catch (_) {
+            db = null;
+          }
+          setConnBadge(!!db);
+          return db;
+        })();
+
+        function ref(code) {
+          return db.doc("rooms/" + String(code).toUpperCase());
+        }
+
+        async function push(code, state) {
+          const d = await ready;
+          if (!d || !code) return;
+          try {
+            await ref(code).set({ payload: JSON.stringify(state), updatedAt: state.updatedAt || Date.now() });
+            setConnBadge(true);
+          } catch (_) {
+            setConnBadge(false);
+          }
+        }
+
+        async function pull(code) {
+          const d = await ready;
+          if (!d || !code) return null;
+          try {
+            const snap = await ref(code).get();
+            if (snap.exists) {
+              const v = snap.data();
+              if (v && v.payload) return JSON.parse(v.payload);
+            }
+          } catch (_) {}
+          return null;
+        }
+
+        function watch() {
+          const code = S ? S.roomCode : route.room;
+          if (!db || !code || code === subCode) return;
+          if (unsub) { try { unsub(); } catch (_) {} unsub = null; }
+          subCode = code;
+          try {
+            unsub = ref(code).onSnapshot(function (snap) {
+              if (!snap.exists) return;
+              try {
+                const v = snap.data();
+                const remote = v && v.payload ? JSON.parse(v.payload) : null;
+                if (remote && (!S || (remote.updatedAt || 0) > (S.updatedAt || 0))) applyIncomingState(remote);
+              } catch (_) {}
+            }, function () { setConnBadge(false); });
+          } catch (_) {}
+        }
+
+        setInterval(function () { ready.then(watch); }, 1500);
+
+        return { push: push, pull: pull, isActive: function () { return !!db; } };
+      })();
+
+      function readLocalRoom(code) {
+        if (!code) return null;
+        try {
+          const raw = localStorage.getItem(ROOM_PREFIX + code.toUpperCase());
+          return raw ? JSON.parse(raw) : null;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function broadcastRoom(stateObj) {
+        if (!stateObj || !stateObj.roomCode) return;
+        stateObj.updatedAt = Date.now();
+        try {
+          localStorage.setItem(ROOM_PREFIX + stateObj.roomCode, JSON.stringify(stateObj));
+        } catch (_) {}
+        if (bc) {
+          try {
+            bc.postMessage({ code: stateObj.roomCode, state: stateObj });
+          } catch (_) {}
+        }
+        CloudSync.push(stateObj.roomCode, stateObj);
+      }
+
+      function applyIncomingState(incoming) {
+        if (!incoming) return;
+        const prevCur = S ? S.cur : null;
+        const prevPhase = S ? S.phase : null;
+        const hadOffer = !!(S && S.offer);
+        S = incoming;
+        toolMode = S.toolMode || null;
+
+        if (
+          S.isDuelQR &&
+          route.pIdx !== null &&
+          S.cur === route.pIdx &&
+          S.phase !== "over" &&
+          (prevCur !== route.pIdx || prevPhase !== S.phase)
+        ) {
+          sfx.turnBell();
+          if (navigator.vibrate) {
+            try { navigator.vibrate([120, 60, 120]); } catch (_) {}
+          }
+        }
+        if (S.isDuelQR && route.pIdx !== null && S.offer && S.offer.from !== route.pIdx && !hadOffer) {
+          sfx.turnBell();
+          if (navigator.vibrate) { try { navigator.vibrate([200, 80, 200]); } catch (_) {} }
+        }
+        render();
+        tickClocks();
+      }
+
+      // =========================================================================
+      // 5. STATE LOKAL, ROUTER URL & GENERATOR KODE ROOM
+      // =========================================================================
+      function parseUrlRoute() {
+        const sp = new URLSearchParams(window.location.search || "");
+        const rawHash = (window.location.hash || "").replace(/^#/, "");
+        const hp = new URLSearchParams(rawHash);
+
+        const mh = rawHash.match(/^r-([A-Za-z0-9]{2,6})(?:-p([1-4]))?$/i);
+        const rawRoom = mh ? mh[1] : (sp.get("room") || hp.get("room") || "");
+        const room = rawRoom.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6) || null;
+
+        let pIdx = null;
+        const pVal = sp.get("p") || hp.get("p");
+        if (pVal && /^[1-4]$/.test(pVal)) pIdx = Number(pVal) - 1;
+        else if (/^p[1-4]$/i.test(rawHash)) pIdx = Number(rawHash[1]) - 1;
+
+        if (mh && mh[2]) pIdx = Number(mh[2]) - 1;
+        return { room: room, pIdx: pIdx };
+      }
+
+      function makeRoomCode() {
+        const words = ["KUTA", "BALI", "RAJA", "NUSA", "JAYA", "SARI", "ARUS", "PULU"];
+        const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+        if (Math.random() < 0.4) return words[Math.floor(Math.random() * words.length)];
+        let c = "";
+        for (let i = 0; i < 4; i++) c += chars[Math.floor(Math.random() * chars.length)];
+        return c;
+      }
+
+      let route = parseUrlRoute();
+      let S = null;
+      let toolMode = null;
+
+      // Pengaturan Meja Utama sebelum mulai permainan
+      let draftCode = makeRoomCode();
+      let lobbyPlayers = 2;
+      let lobbyLimit = 60;
+      let lobbyMode = "duel"; // 'duel' | 'local'
+      let joinCodeInput = "";
+      let joinPlayerSlot = 2;
+
+      let passCurtain = false;
+      let lastShownRollId = null;
+      let lastGameId = null;
+      let gameBornAt = 0;
+      let knownPieces = new Set();
+      let lastWarnSec = -1;
+
+      window.rerollDraftCode = function () {
+        draftCode = makeRoomCode();
+        sfx.tap();
+        render();
+      };
+
+      window.pickLobbyPlayers = function (n) {
+        lobbyPlayers = n;
+        sfx.tap();
+        render();
+      };
+
+      window.pickLobbyMode = function (m) {
+        lobbyMode = m;
+        sfx.tap();
+        render();
+      };
+
+      // =========================================================================
+      // 6. PEMBUATAN PAPAN PULAU & ATURAN CATAN UNIVERSE
+      // =========================================================================
+      function shuffle(arr) {
+        const a = arr.slice();
+        for (let i = a.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = a[i];
+          a[i] = a[j];
+          a[j] = tmp;
+        }
+        return a;
+      }
+
+      function addLog(text) {
+        if (!S) return;
+        S.logs = S.logs || [];
+        S.logs.unshift({ id: Date.now() + "-" + Math.random().toString(36).slice(2, 6), text: text });
+        if (S.logs.length > 40) S.logs.length = 40;
+      }
+
+      function buildMatchState(playerCount, isDuelQR, turnSec, roomCode) {
+        const T = [];
+        const V = [];
+        const E = [];
+        const vMap = {};
+        const eMap = {};
+        const R = 50;
+        const s3 = Math.sqrt(3);
+
+        const resPool = shuffle([
+          "kayu", "kayu", "kayu", "kayu",
+          "bata", "bata", "bata",
+          "gandum", "gandum", "gandum", "gandum",
+          "domba", "domba", "domba", "domba",
+          "batu", "batu", "batu",
+          "gurun"
+        ]);
+        const numPool = shuffle([2, 3, 3, 4, 4, 5, 5, 6, 6, 8, 8, 9, 9, 10, 10, 11, 11, 12]);
+
+        for (let q = -2; q <= 2; q++) {
+          for (let r = -2; r <= 2; r++) {
+            if (Math.abs(q + r) > 2) continue;
+            const cx = R * s3 * (q + r / 2);
+            const cy = R * 1.5 * r;
+            const res = resPool[T.length];
+            const num = res === "gurun" ? 0 : numPool.pop();
+            const ti = T.length;
+            const verts = [];
+
+            for (let i = 0; i < 6; i++) {
+              const ang = (Math.PI / 180) * (60 * i - 30);
+              const vx = cx + R * Math.cos(ang);
+              const vy = cy + R * Math.sin(ang);
+              const key = Math.round(vx) + "," + Math.round(vy);
+              if (vMap[key] === undefined) {
+                vMap[key] = V.length;
+                V.push({ x: vx, y: vy, t: [], e: [], o: null, c: 0 });
+              }
+              const vi = vMap[key];
+              verts.push(vi);
+              V[vi].t.push(ti);
+            }
+
+            for (let i = 0; i < 6; i++) {
+              const a = verts[i];
+              const b = verts[(i + 1) % 6];
+              const ek = Math.min(a, b) + "-" + Math.max(a, b);
+              if (eMap[ek] === undefined) {
+                eMap[ek] = E.length;
+                E.push({ a: a, b: b, o: null, deg: 0 });
+                V[a].e.push(eMap[ek]);
+                V[b].e.push(eMap[ek]);
+              }
+              E[eMap[ek]].deg++;
+            }
+
+            T.push({ cx: cx, cy: cy, res: res, num: num, v: verts });
+          }
+        }
+
+        const coast = E
+          .map(function (_, i) { return i; })
+          .filter(function (i) { return E[i].deg === 1; })
+          .sort(function (a, b) {
+            const ea = E[a], eb = E[b];
+            return (
+              Math.atan2(V[ea.a].y + V[ea.b].y, V[ea.a].x + V[ea.b].x) -
+              Math.atan2(V[eb.a].y + V[eb.b].y, V[eb.a].x + V[eb.b].x)
+            );
+          });
+
+        const portTypes = shuffle(["any", "any", "any", "any"].concat(RES_KEYS));
+        const ports = portTypes.map(function (k, idx) {
+          return { e: coast[Math.floor((idx * coast.length) / 9)], k: k };
+        });
+
+        const P = Array.from({ length: playerCount }, function (_, i) {
+          return {
+            name: PALETTE[i].name,
+            color: PALETTE[i].hex,
+            r: { kayu: 0, bata: 0, gandum: 0, domba: 0, batu: 0 },
+            dev: [],
+            knights: 0
+          };
+        });
+
+        const deck = shuffle(
+          Array(14).fill("k")
+            .concat(Array(5).fill("v"))
+            .concat(Array(2).fill("r"))
+            .concat(Array(2).fill("p"))
+            .concat(Array(2).fill("m"))
+        );
+
+        const now = Date.now();
+        const lim = Number(turnSec) || 0;
+        const code = roomCode || makeRoomCode();
+
+        return {
+          gid: now,
+          updatedAt: now,
+          startedAt: now,
+          roomCode: code,
+          isDuelQR: isDuelQR,
+          T: T,
+          V: V,
+          E: E,
+          ports: ports,
+          P: P,
+          deck: deck,
+          phase: "order",
+          ordScores: Array(playerCount).fill(0),
+          ordTie: Array.from({ length: playerCount }, function (_, i) { return i; }),
+          setupSeq: [],
+          setupIdx: 0,
+          setupStep: "settle",
+          lastVert: null,
+          cur: 0,
+          turn: 0,
+          rolled: false,
+          dice: null,
+          rollId: 0,
+          robber: T.findIndex(function (t) { return t.res === "gurun"; }),
+          robbing: false,
+          discardQueue: [],
+          freeRoads: 0,
+          devUsed: false,
+          armyOwner: null,
+          roadOwner: null,
+          offer: null,
+          toolMode: null,
+          limit: lim,
+          deadline: 0,
+          clockOn: false,
+          msg: "Penentu giliran: " + P[0].name + " lempar dadu lebih dulu!",
+          logs: [{ id: String(now), text: "Room " + code + " dimulai! Penentu giliran: " + P[0].name + " lempar dadu." }]
+        };
+      }
+
+      window.launchNewMatch = function () {
+        if (route && route.pIdx !== null) return;
+        sfx.build();
+        S = buildMatchState(lobbyPlayers, lobbyMode === "duel", lobbyLimit, draftCode);
+        toolMode = null;
+        passCurtain = false;
+        if (lobbyMode === "duel") {
+          location.hash = "r-" + draftCode;
+          route = parseUrlRoute();
+        } else {
+          location.hash = "";
+          route = parseUrlRoute();
+        }
+        saveState(true);
+      };
+
+      function saveState(resetTurnTimer) {
+        if (!S) return;
+        S.toolMode = toolMode;
+        if (resetTurnTimer && S.limit > 0 && S.phase !== "over" && S.clockOn !== false) {
+          S.deadline = Date.now() + S.limit * 1000;
+        }
+        refreshLongestRoad();
+        if (S.phase === "main" && getVP(S.cur, true) >= 10) {
+          S.phase = "over";
+          S.msg = "🏆 " + S.P[S.cur].name + " menang dengan " + getVP(S.cur, true) + " Poin Kemenangan (VP)!";
+          addLog(S.msg);
+          sfx.win();
+        }
+        broadcastRoom(S);
+        render();
+        tickClocks();
+      }
+
+      function adjVerts(vi) {
+        return S.V[vi].e.map(function (ei) {
+          return S.E[ei].a === vi ? S.E[ei].b : S.E[ei].a;
+        });
+      }
+
+      function getVP(pIdx, withHidden) {
+        let pts = 0;
+        S.V.forEach(function (v) { if (v.o === pIdx) pts += v.c ? 2 : 1; });
+        if (S.armyOwner === pIdx) pts += 2;
+        if (S.roadOwner === pIdx) pts += 2;
+        if (withHidden) pts += S.P[pIdx].dev.filter(function (d) { return d.k === "v"; }).length;
+        return pts;
+      }
+
+      function pieceStock(pIdx) {
+        let r = 0, s = 0, c = 0;
+        S.E.forEach(function (e) { if (e.o === pIdx) r++; });
+        S.V.forEach(function (v) { if (v.o === pIdx) { if (v.c) c++; else s++; } });
+        return { road: 15 - r, settle: 5 - s, city: 4 - c };
+      }
+
+      function bankLeft(resKey) {
+        return Math.max(0, 19 - S.P.reduce(function (acc, p) { return acc + p.r[resKey]; }, 0));
+      }
+
+      function canBuy(pIdx, kind) {
+        const rem = pieceStock(pIdx);
+        if (kind !== "dev" && rem[kind] <= 0) return false;
+        if (kind === "dev" && S.deck.length === 0) return false;
+        return Object.entries(COST[kind]).every(function (pair) {
+          return S.P[pIdx].r[pair[0]] >= pair[1];
+        });
+      }
+
+      function spendCost(pIdx, kind) {
+        Object.entries(COST[kind]).forEach(function (pair) {
+          S.P[pIdx].r[pair[0]] -= pair[1];
+        });
+      }
+
+      function validV(vi) {
+        const v = S.V[vi];
+        if (toolMode === "city") return v.o === S.cur && v.c === 0;
+        if (v.o !== null) return false;
+        if (adjVerts(vi).some(function (nv) { return S.V[nv].o !== null; })) return false;
+        if (S.phase === "setup") return true;
+        return v.e.some(function (ei) { return S.E[ei].o === S.cur; });
+      }
+
+      function validE(ei) {
+        const e = S.E[ei];
+        if (e.o !== null) return false;
+        if (S.phase === "setup") return e.a === S.lastVert || e.b === S.lastVert;
+        return [e.a, e.b].some(function (vi) {
+          return S.V[vi].o === S.cur || (S.V[vi].o === null && S.V[vi].e.some(function (x) { return S.E[x].o === S.cur; }));
+        });
+      }
+
+      function longestPath(pIdx) {
+        let best = 0;
+        const seenE = new Set();
+        function walk(vi, len) {
+          if (len > best) best = len;
+          if (len > 0 && S.V[vi].o !== null && S.V[vi].o !== pIdx) return;
+          for (let i = 0; i < S.V[vi].e.length; i++) {
+            const ei = S.V[vi].e[i];
+            if (seenE.has(ei) || S.E[ei].o !== pIdx) continue;
+            seenE.add(ei);
+            const ed = S.E[ei];
+            walk(ed.a === vi ? ed.b : ed.a, len + 1);
+            seenE.delete(ei);
+          }
+        }
+        S.V.forEach(function (_, vi) { walk(vi, 0); });
+        return best;
+      }
+
+      function refreshLongestRoad() {
+        const lens = S.P.map(function (_, i) { return longestPath(i); });
+        const top = Math.max.apply(null, lens);
+        if (S.roadOwner !== null && lens[S.roadOwner] >= top && lens[S.roadOwner] >= 5) return;
+        if (top >= 5 && lens.filter(function (x) { return x === top; }).length === 1) {
+          S.roadOwner = lens.indexOf(top);
+        } else if (top < 5) {
+          S.roadOwner = null;
+        }
+      }
+
+      function portRatio(resKey, pIdx) {
+        const owner = pIdx === undefined ? S.cur : pIdx;
+        let ratio = 4;
+        S.ports.forEach(function (pt) {
+          const ed = S.E[pt.e];
+          if (S.V[ed.a].o === owner || S.V[ed.b].o === owner) {
+            if (pt.k === resKey) ratio = Math.min(ratio, 2);
+            else if (pt.k === "any") ratio = Math.min(ratio, 3);
+          }
+        });
+        return ratio;
+      }
+
+      function boardClickable() {
+        if (!S || S.phase === "over") return false;
+        if (S.discardQueue && S.discardQueue.length > 0) return false;
+        if (!S.isDuelQR) return !passCurtain;
+        return route.pIdx === null;
+      }
+
+      window.rollOrder = function () {
+        if (!S || S.phase !== "order") return;
+        sfx.dice();
+        const a = 1 + Math.floor(Math.random() * 6);
+        const b = 1 + Math.floor(Math.random() * 6);
+        const sum = a + b;
+        S.dice = [a, b];
+        S.rollId = (S.rollId || 0) + 1;
+        pushRoll("order", a, b);
+        S.ordScores[S.cur] = sum;
+
+        const pos = S.ordTie.indexOf(S.cur);
+        if (pos < S.ordTie.length - 1) {
+          const prev = S.P[S.cur].name;
+          S.cur = S.ordTie[pos + 1];
+          S.msg = prev + " mendapat " + sum + ". Giliran " + S.P[S.cur].name + " melempar dadu.";
+          addLog(S.msg);
+          saveState(true);
+          return;
+        }
+
+        const hi = Math.max.apply(null, S.ordTie.map(function (i) { return S.ordScores[i]; }));
+        const topPlayers = S.ordTie.filter(function (i) { return S.ordScores[i] === hi; });
+        if (topPlayers.length > 1) {
+          S.ordTie = topPlayers;
+          S.cur = topPlayers[0];
+          S.msg = "Seri di " + hi + "! " + topPlayers.map(function (i) { return S.P[i].name; }).join(" & ") + " lempar ulang.";
+          addLog(S.msg);
+          saveState(true);
+          return;
+        }
+
+        const startIdx = topPlayers[0];
+        const n = S.P.length;
+        const fwd = Array.from({ length: n }, function (_, i) { return (startIdx + i) % n; });
+        S.setupSeq = fwd.concat(fwd.slice().reverse());
+        S.setupIdx = 0;
+        S.phase = "setup";
+        S.setupStep = "settle";
+        S.cur = startIdx;
+        S.dice = null;
+        S.msg = S.P[startIdx].name + " menang lemparan (" + hi + ")! Pasang Rumah pertama di papan.";
+        addLog(S.msg);
+        saveState(true);
+      };
+
+      window.onClickVertex = function (vi) {
+        if (!boardClickable() || !validV(vi)) return;
+        const v = S.V[vi];
+        sfx.build();
+
+        if (S.phase === "setup") {
+          v.o = S.cur;
+          S.lastVert = vi;
+          if (S.clockOn === false) { S.clockOn = true; S.startedAt = Date.now(); }
+          if (S.setupIdx >= S.P.length) {
+            const bonus = [];
+            v.t.forEach(function (ti) {
+              const rk = S.T[ti].res;
+              if (rk !== "gurun" && bankLeft(rk) > 0) {
+                S.P[S.cur].r[rk]++;
+                bonus.push(RES[rk].icon + RES[rk].label);
+              }
+            });
+            if (bonus.length) addLog("🎁 " + S.P[S.cur].name + " dapat bahan awal: " + bonus.join(", "));
+          }
+          S.setupStep = "road";
+          S.msg = S.P[S.cur].name + ": Pasang Jalan yang terhubung ke rumah barumu.";
+        } else if (toolMode === "settle") {
+          spendCost(S.cur, "settle");
+          v.o = S.cur;
+          S.msg = "🏠 " + S.P[S.cur].name + " membangun Rumah (+1 VP).";
+          addLog(S.msg);
+        } else if (toolMode === "city") {
+          spendCost(S.cur, "city");
+          v.c = 1;
+          S.msg = "🏰 " + S.P[S.cur].name + " meningkatkan Rumah menjadi Kota (+1 VP).";
+          addLog(S.msg);
+        }
+
+        toolMode = null;
+        saveState(true);
+      };
+
+      window.onClickEdge = function (ei) {
+        if (!boardClickable() || !validE(ei)) return;
+        S.E[ei].o = S.cur;
+        sfx.build();
+
+        if (S.phase === "setup") {
+          S.setupIdx++;
+          if (S.setupIdx >= S.setupSeq.length) {
+            S.phase = "main";
+            S.cur = S.setupSeq[0];
+            S.rolled = false;
+            S.dice = null;
+            S.msg = "Fase utama dimulai! Giliran " + S.P[S.cur].name + ": lempar dadu.";
+            addLog(S.msg);
+          } else {
+            S.cur = S.setupSeq[S.setupIdx];
+            S.setupStep = "settle";
+            const secondRound = S.setupIdx >= S.P.length;
+            S.msg = S.P[S.cur].name + ": Pasang Rumah " + (secondRound ? "kedua (dapat bahan awal!)" : "pertama") + ".";
+          }
+        } else if (S.freeRoads > 0) {
+          S.freeRoads--;
+          if (S.freeRoads > 0 && pieceStock(S.cur).road > 0) {
+            toolMode = "road";
+            S.msg = "🛣️ " + S.P[S.cur].name + ": Pasang 1 jalan gratis lagi.";
+            saveState(true);
+            return;
+          }
+          S.msg = "🛣️ " + S.P[S.cur].name + " selesai memasang jalan gratis.";
+          addLog(S.msg);
+        } else {
+          spendCost(S.cur, "road");
+          S.msg = "🛣️ " + S.P[S.cur].name + " membangun Jalan.";
+          addLog(S.msg);
+        }
+
+        toolMode = null;
+        saveState(true);
+      };
+
+      window.rollTurnDice = function () {
+        if (!S || S.phase !== "main" || S.rolled || S.robbing) return;
+        sfx.dice();
+        const a = 1 + Math.floor(Math.random() * 6);
+        const b = 1 + Math.floor(Math.random() * 6);
+        const sum = a + b;
+        S.dice = [a, b];
+        S.rolled = true;
+        S.rollId = (S.rollId || 0) + 1;
+        pushRoll("main", a, b);
+
+        if (sum === 7) {
+          sfx.rob();
+          const q = [];
+          S.P.forEach(function (p, idx) {
+            const cnt = RES_KEYS.reduce(function (s, k) { return s + p.r[k]; }, 0);
+            if (cnt > 7) q.push(idx);
+          });
+          S.discardQueue = q;
+          S.robbing = true;
+          if (q.length > 0) {
+            S.msg = "⚠️ Dadu 7! Pemain dengan >7 kartu wajib buang separuhnya. Giliran " + S.P[q[0]].name + ".";
+          } else {
+            S.msg = "⚠️ Dadu 7! " + S.P[S.cur].name + ": ketuk petak untuk memindahkan Perampok.";
+          }
+          addLog(S.msg);
+        } else {
+          const map = {};
+          S.T.forEach(function (tile, ti) {
+            if (tile.num === sum && ti !== S.robber) {
+              tile.v.forEach(function (vi) {
+                const owner = S.V[vi].o;
+                if (owner !== null) {
+                  map[tile.res] = map[tile.res] || {};
+                  map[tile.res][owner] = (map[tile.res][owner] || 0) + (S.V[vi].c ? 2 : 1);
+                }
+              });
+            }
+          });
+
+          const gains = [];
+          const dry = [];
+          Object.keys(map).forEach(function (rk) {
+            const holders = Object.keys(map[rk]).map(Number);
+            const need = holders.reduce(function (s, p) { return s + map[rk][p]; }, 0);
+            const avail = bankLeft(rk);
+            if (need <= avail) {
+              holders.forEach(function (p) {
+                const amt = map[rk][p];
+                S.P[p].r[rk] += amt;
+                gains.push(S.P[p].name + " +" + amt + RES[rk].icon);
+              });
+            } else if (holders.length === 1 && avail > 0) {
+              S.P[holders[0]].r[rk] += avail;
+              gains.push(S.P[holders[0]].name + " +" + avail + RES[rk].icon);
+            } else {
+              dry.push(RES[rk].label);
+            }
+          });
+
+          S.msg =
+            "🎲 Angka " +
+            sum +
+            ": " +
+            (gains.length ? gains.join(", ") : "tidak ada panen") +
+            (dry.length ? " (Bank kosong: " + dry.join(", ") + ")" : "") +
+            ".";
+          addLog(S.msg);
+        }
+
+        saveState(true);
+      };
+
+      window.confirmDiscard = function (pIdx) {
+        if (!S || !S.discardQueue || S.discardQueue[0] !== pIdx) return;
+        const p = S.P[pIdx];
+        const total = RES_KEYS.reduce(function (s, k) { return s + p.r[k]; }, 0);
+        const needDrop = Math.floor(total / 2);
+
+        let picked = 0;
+        const dropMap = {};
+        RES_KEYS.forEach(function (k) {
+          const el = document.getElementById("d_" + k);
+          const v = el ? Math.max(0, Math.min(p.r[k], Number(el.value) || 0)) : 0;
+          dropMap[k] = v;
+          picked += v;
+        });
+
+        if (picked !== needDrop) {
+          openAlert("Pilih tepat " + needDrop + " kartu untuk dibuang (terpilih " + picked + ").");
+          return;
+        }
+
+        RES_KEYS.forEach(function (k) { p.r[k] -= dropMap[k]; });
+        sfx.tap();
+        S.discardQueue.shift();
+
+        if (S.discardQueue.length === 0) {
+          S.msg = "Kartu dibuang. " + S.P[S.cur].name + ": ketuk petak untuk memindahkan Perampok.";
+        } else {
+          S.msg = "Giliran " + S.P[S.discardQueue[0]].name + " membuang separuh kartunya.";
+        }
+        addLog(S.msg);
+        saveState(true);
+      };
+
+      window.onClickTile = function (ti) {
+        if (!boardClickable() || !S.robbing || (S.discardQueue && S.discardQueue.length > 0) || ti === S.robber) return;
+        S.robber = ti;
+        S.robbing = false;
+        sfx.rob();
+
+        const targets = Array.from(new Set(S.T[ti].v.map(function (vi) { return S.V[vi].o; })))
+          .filter(function (o) { return o !== null && o !== S.cur; })
+          .filter(function (o) { return RES_KEYS.some(function (k) { return S.P[o].r[k] > 0; }); });
+
+        if (targets.length === 1) {
+          stealCard(targets[0]);
+        } else if (targets.length > 1) {
+          S.stealPick = targets;
+          S.msg = "🦹 " + S.P[S.cur].name + " menggeser Perampok. Pilih pemain yang mau dirampok!";
+        } else {
+          S.msg = "🦹 " + S.P[S.cur].name + " menggeser Perampok ke petak baru.";
+        }
+        addLog(S.msg);
+        saveState(true);
+      };
+
+      window.setTool = function (m) {
+        if (!S || S.phase !== "main" || !S.rolled || S.robbing) return;
+        sfx.tap();
+        toolMode = toolMode === m ? null : m;
+        saveState(false);
+      };
+
+      window.buyDev = function () {
+        if (!S || S.phase !== "main" || !S.rolled || S.robbing || !canBuy(S.cur, "dev")) return;
+        spendCost(S.cur, "dev");
+        const card = S.deck.pop();
+        S.P[S.cur].dev.push({ k: card, boughtTurn: S.turn });
+        sfx.build();
+        S.msg = "🃏 " + S.P[S.cur].name + " membeli 1 Kartu Pengembangan.";
+        addLog(S.msg);
+        saveState(true);
+      };
+
+      function stealCard(victim) {
+        const pool = [];
+        RES_KEYS.forEach(function (k) {
+          for (let i = 0; i < S.P[victim].r[k]; i++) pool.push(k);
+        });
+        if (!pool.length) { S.msg = "🦹 " + S.P[victim].name + " tidak punya bahan untuk dicuri."; return; }
+        const stolen = pool[Math.floor(Math.random() * pool.length)];
+        S.P[victim].r[stolen]--;
+        S.P[S.cur].r[stolen]++;
+        S.msg = "🦹 " + S.P[S.cur].name + " menggeser Perampok & mencuri 1 bahan dari " + S.P[victim].name + ".";
+      }
+
+      window.stealFrom = function (v) {
+        if (!S || !S.stealPick || S.stealPick.indexOf(v) === -1) return;
+        S.stealPick = null;
+        sfx.rob();
+        stealCard(v);
+        addLog(S.msg);
+        saveState(true);
+      };
+
+      window.pickDevRes = function (k) {
+        if (!S || !S.devPick || !RES[k]) return;
+        const p = S.P[S.cur];
+        const d = S.devPick;
+        sfx.tap();
+        if (d.k === "m") {
+          let taken = 0;
+          S.P.forEach(function (other, i) {
+            if (i !== S.cur) { taken += other.r[k]; other.r[k] = 0; }
+          });
+          p.r[k] += taken;
+          S.devPick = null;
+          S.msg = "💰 " + p.name + " memonopoli " + RES[k].label + " (+" + taken + " kartu).";
+          addLog(S.msg);
+        } else {
+          if (k !== "skip" && bankLeft(k) > 0) { p.r[k]++; d.sel.push(k); }
+          const noneLeft = RES_KEYS.every(function (x) { return bankLeft(x) <= 0; });
+          if (d.sel.length >= 2 || noneLeft) {
+            S.devPick = null;
+            S.msg = "🎁 " + p.name + " panen gratis " + (d.sel.map(function (x) { return RES[x].icon + " " + RES[x].label; }).join(" & ") || "(bank kosong)") + ".";
+            addLog(S.msg);
+          }
+        }
+        saveState(true);
+      };
+
+      function choicePickerMarkup() {
+        if (S.stealPick) {
+          return '<div class="subcard" style="border:3px solid var(--danger)"><div style="font-weight:800;margin-bottom:6px">🦹 Pilih pemain yang mau dirampok</div><div class="row">' +
+            S.stealPick.map(function (v) {
+              const n = RES_KEYS.reduce(function (t, k) { return t + S.P[v].r[k]; }, 0);
+              return '<button class="big-thumb" style="background:' + S.P[v].color + ';color:#fff;border-color:' + S.P[v].color + '" onclick="stealFrom(' + v + ')">' + S.P[v].name + " (" + n + " kartu)</button>";
+            }).join("") + "</div><small>1 kartu acak diambil dari pemain yang dipilih.</small></div>";
+        }
+        const d = S.devPick;
+        const title = d.k === "m"
+          ? "💰 Monopoli: pilih bahan yang diambil dari semua pemain"
+          : "🎁 Panen: pilih bahan ke-" + (d.sel.length + 1) + " dari 2" + (d.sel.length ? " (sudah: " + RES[d.sel[0]].icon + ")" : "");
+        return '<div class="subcard" style="border:3px solid var(--accent)"><div style="font-weight:800;margin-bottom:6px">' + title + '</div><div class="res-grid">' +
+          RES_KEYS.map(function (k) {
+            const off = d.k === "p" && bankLeft(k) <= 0;
+            return '<button class="res-box" style="background:' + RES[k].color + ';border:none;cursor:pointer' + (off ? ";opacity:.35" : "") + '" onclick="pickDevRes(\'' + k + '\')" ' + (off ? "disabled" : "") + '><div class="ico">' + RES[k].icon + '</div><div class="nm">' + RES[k].label + "</div></button>";
+          }).join("") + "</div></div>";
+      }
+
+      window.useDev = function (idx) {
+        if (!S || S.phase !== "main" || S.robbing || S.devUsed) return;
+        const p = S.P[S.cur];
+        const card = p.dev[idx];
+        if (!card || card.k === "v" || card.boughtTurn >= S.turn) return;
+
+        const r1El = document.getElementById("dcRes1");
+        const r2El = document.getElementById("dcRes2");
+        const r1 = r1El ? r1El.value : "kayu";
+        const r2 = r2El ? r2El.value : "bata";
+        p.dev.splice(idx, 1);
+        S.devUsed = true;
+        sfx.tap();
+
+        if (card.k === "k") {
+          p.knights++;
+          S.robbing = true;
+          if (p.knights >= 3 && (S.armyOwner === null || p.knights > S.P[S.armyOwner].knights)) {
+            S.armyOwner = S.cur;
+          }
+          S.msg = "⚔️ " + p.name + " memainkan Prajurit (" + p.knights + "x)! Geser Perampok di papan.";
+        } else if (card.k === "r") {
+          S.freeRoads = Math.min(2, pieceStock(S.cur).road);
+          toolMode = S.freeRoads > 0 ? "road" : null;
+          S.msg = "🛣️ " + p.name + " memainkan Bangun Jalan (" + S.freeRoads + " jalan gratis).";
+        } else if (card.k === "p") {
+          S.devPick = { k: "p", sel: [] };
+          S.msg = "🎁 " + p.name + " memainkan Panen — pilih 2 bahan.";
+        } else if (card.k === "m") {
+          S.devPick = { k: "m", sel: [] };
+          S.msg = "💰 " + p.name + " memainkan Monopoli — pilih bahan.";
+        }
+
+        addLog(S.msg);
+        saveState(true);
+      };
+
+      window.doBankTrade = function () {
+        if (!S || S.phase !== "main" || !S.rolled || S.robbing) return;
+        const give = document.getElementById("bGive").value;
+        const want = document.getElementById("bWant").value;
+        const rate = portRatio(give, S.cur);
+        if (give === want) return openAlert("Pilih bahan yang berbeda untuk ditukar.");
+        if (S.P[S.cur].r[give] < rate) return openAlert("Butuh " + rate + " " + RES[give].label + ".");
+        if (bankLeft(want) < 1) return openAlert("Stok Bank " + RES[want].label + " habis.");
+
+        S.P[S.cur].r[give] -= rate;
+        S.P[S.cur].r[want] += 1;
+        sfx.tap();
+        S.msg = "🏦 " + S.P[S.cur].name + " menukar " + rate + " " + RES[give].label + " → 1 " + RES[want].label + ".";
+        addLog(S.msg);
+        saveState(true);
+      };
+
+      window.sendOffer = function () {
+        if (!S || S.phase !== "main" || !S.rolled || S.robbing || S.offer) return;
+        const g = document.getElementById("oGiveRes").value;
+        const gn = Number(document.getElementById("oGiveNum").value);
+        const w = document.getElementById("oWantRes").value;
+        const wn = Number(document.getElementById("oWantNum").value);
+        if (g === w) return openAlert("Bahan beri dan minta harus berbeda.");
+        if (S.P[S.cur].r[g] < gn) return openAlert("Bahanmu tidak cukup.");
+
+        S.offer = { from: S.cur, g: g, gn: gn, w: w, wn: wn, no: [] };
+        sfx.tap();
+        S.msg = "🤝 " + S.P[S.cur].name + " menawarkan " + gn + " " + RES[g].label + " untuk " + wn + " " + RES[w].label + ".";
+        addLog(S.msg);
+        saveState(true);
+      };
+
+      window.acceptOffer = function (byIdx) {
+        const o = S.offer;
+        if (!o || byIdx === o.from) return;
+        const a = S.P[o.from], b = S.P[byIdx];
+        if (a.r[o.g] < o.gn || b.r[o.w] < o.wn) return openAlert("Bahan tidak mencukupi.");
+        a.r[o.g] -= o.gn; b.r[o.g] += o.gn;
+        b.r[o.w] -= o.wn; a.r[o.w] += o.wn;
+        sfx.build();
+        S.msg = "✅ " + b.name + " menerima tawaran dagang " + a.name + "!";
+        S.offer = null;
+        addLog(S.msg);
+        saveState(true);
+      };
+
+      window.rejectOffer = function (byIdx) {
+        const o = S.offer;
+        if (!o || byIdx === o.from) return;
+        if (o.no.indexOf(byIdx) === -1) o.no.push(byIdx);
+        sfx.tap();
+        S.msg = S.P[byIdx].name + " menolak tawaran dagang.";
+        if (o.no.length >= S.P.length - 1) {
+          S.offer = null;
+          S.msg += " (Tawaran ditutup)";
+        }
+        saveState(false);
+      };
+
+      window.cancelOffer = function () {
+        if (!S) return;
+        S.offer = null;
+        sfx.tap();
+        saveState(false);
+      };
+
+      window.passTurn = function () {
+        if (!S || S.phase !== "main" || !S.rolled || S.robbing) return;
+        sfx.tap();
+        S.cur = (S.cur + 1) % S.P.length;
+        S.rolled = false;
+        S.dice = null;
+        S.turn++;
+        S.devUsed = false;
+        S.devPick = null;
+        S.stealPick = null;
+        S.freeRoads = 0;
+        S.offer = null;
+        toolMode = null;
+        S.msg = "Giliran " + S.P[S.cur].name + ": lempar dadu!";
+        if (!S.isDuelQR) passCurtain = true;
+        addLog(S.msg);
+        saveState(true);
+      };
+
+      window.revealTurnCurtain = function () {
+        sfx.tap();
+        passCurtain = false;
+        render();
+        tickClocks();
+      };
+
+      window.saveProfile = function (pIdx) {
+        const inp = document.getElementById("pNameInp");
+        const raw = (inp ? inp.value : "").replace(/[^a-zA-Z0-9 ]/g, "").trim().slice(0, 10);
+        if (!raw) return openAlert("Nama tidak boleh kosong.");
+        if (S.P.some(function (p, i) { return i !== pIdx && p.name.toLowerCase() === raw.toLowerCase(); })) {
+          return openAlert("Nama sudah dipakai.");
+        }
+        S.P[pIdx].name = raw;
+        sfx.tap();
+        saveState(false);
+      };
+
+      window.setColor = function (pIdx, hex) {
+        if (S.P.some(function (p, i) { return i !== pIdx && p.color === hex; })) return;
+        S.P[pIdx].color = hex;
+        sfx.tap();
+        saveState(false);
+      };
+
+      // =========================================================================
+      // 7. TIMER GILIRAN (PROGRESS BAR) & STOPWATCH PERTANDINGAN
+      // =========================================================================
+      function fmtMMSS(sec) {
+        const s = Math.max(0, Math.floor(sec));
+        const m = Math.floor(s / 60);
+        const r = String(s % 60).padStart(2, "0");
+        return String(m).padStart(2, "0") + ":" + r;
+      }
+
+      function autoTimeoutAction() {
+        if (!S || S.phase === "over") return;
+        const who = S.P[S.cur].name;
+        if (S.phase === "order") {
+          window.rollOrder();
+        } else if (S.phase === "setup") {
+          toolMode = null;
+          if (S.setupStep === "settle") {
+            const vs = S.V.map(function (_, i) { return i; }).filter(validV);
+            if (vs.length) window.onClickVertex(vs[Math.floor(Math.random() * vs.length)]);
+          }
+          if (S && S.setupStep === "road") {
+            const es = S.E.map(function (_, i) { return i; }).filter(validE);
+            if (es.length) window.onClickEdge(es[Math.floor(Math.random() * es.length)]);
+          }
+          if (S) {
+            S.msg = "⏱ Waktu " + who + " habis (auto-setup). " + S.msg;
+            addLog(S.msg);
+            saveState(true);
+          }
+        } else if (S.phase === "main") {
+          if (!S.rolled) {
+            window.rollTurnDice();
+          } else if (S.robbing) {
+            if (S.discardQueue && S.discardQueue.length > 0) {
+              const p = S.P[S.discardQueue[0]];
+              const bag = [];
+              RES_KEYS.forEach(function (k) {
+                for (let i = 0; i < p.r[k]; i++) bag.push(k);
+              });
+              shuffle(bag).slice(0, Math.floor(bag.length / 2)).forEach(function (k) { p.r[k]--; });
+              S.discardQueue.shift();
+              saveState(true);
+            } else {
+              const tiles = S.T.map(function (_, i) { return i; }).filter(function (i) { return i !== S.robber; });
+              if (tiles.length) window.onClickTile(tiles[Math.floor(Math.random() * tiles.length)]);
+            }
+          } else {
+            S.msg = "⏱ Waktu giliran " + who + " habis.";
+            window.passTurn();
+          }
+        }
+      }
+
+      function tickClocks() {
+        const topWrap = document.getElementById("topTurnTimerWrap");
+        const topTxt = document.getElementById("topTurnTimerText");
+        const topBar = document.getElementById("topTurnTimerBar");
+        const matchEl = document.getElementById("topMatchTimer");
+        const panelEl = document.getElementById("panelTurnTimer");
+        const boardEl = document.getElementById("boardTurnTimer");
+
+        if (!S) {
+          if (topWrap) topWrap.classList.add("hidden");
+          if (matchEl) matchEl.classList.add("hidden");
+          return;
+        }
+
+        if (topWrap) topWrap.classList.remove("hidden");
+        if (matchEl) matchEl.classList.remove("hidden");
+
+        const elapsedTotal = S.startedAt && S.clockOn !== false ? Math.floor((Date.now() - S.startedAt) / 1000) : 0;
+        if (matchEl) matchEl.textContent = "🕰 " + fmtMMSS(elapsedTotal);
+
+        let turnLabel = "⏱ Bebas";
+        let pct = 100;
+        let stateClass = "";
+
+        if (S.phase === "over") {
+          turnLabel = "🏁 Selesai";
+        } else if (S.limit > 0 && S.clockOn === false) {
+          turnLabel = "⏱ Mulai setelah rumah pertama";
+        } else if (S.limit > 0) {
+          const rem = S.deadline ? Math.max(0, Math.ceil((S.deadline - Date.now()) / 1000)) : S.limit;
+          turnLabel = "⏱ " + fmtMMSS(rem);
+          pct = Math.max(0, Math.min(100, (rem / S.limit) * 100));
+
+          if (rem <= 10) {
+            stateClass = "low";
+            if (rem > 0 && rem !== lastWarnSec) {
+              lastWarnSec = rem;
+              sfx.tickWarn();
+            }
+          } else if (pct <= 45) {
+            stateClass = "warn";
+          }
+
+          const canDriveTimer = !S.isDuelQR || route.pIdx === null;
+          if (canDriveTimer && rem === 0 && S.deadline > 0) {
+            autoTimeoutAction();
+            return;
+          }
+        }
+
+        if (topWrap) {
+          topWrap.classList.remove("warn", "low");
+          if (stateClass) topWrap.classList.add(stateClass);
+        }
+        if (topTxt) topTxt.textContent = turnLabel;
+        if (topBar) topBar.style.width = pct + "%";
+
+        [panelEl, boardEl].forEach(function (el) {
+          if (!el) return;
+          el.textContent = turnLabel;
+          el.classList.remove("warn", "low");
+          if (stateClass) el.classList.add(stateClass);
+        });
+      }
+
+      setInterval(tickClocks, 1000);
+
+      // =========================================================================
+      // 8. RENDERING ANTARMUKA (MEJA UTAMA, PAPAN HEX, DAN KONTROLER HP)
+      // =========================================================================
+      function renderBoardMarkup() {
+        if (!S) return "";
+        if (S.gid !== lastGameId) {
+          lastGameId = S.gid;
+          knownPieces = new Set();
+          gameBornAt = Date.now();
+        }
+        const animHex = Date.now() - gameBornAt < 1300;
+        function pips(n) { return "•".repeat(6 - Math.abs(7 - n)); }
+        const seaHex = [0, 1, 2, 3, 4, 5]
+          .map(function (i) { return (262 * Math.cos((i * Math.PI) / 3)) + "," + (262 * Math.sin((i * Math.PI) / 3)); })
+          .join(" ");
+
+        let out =
+          '<defs><pattern id="wavePattern" width="36" height="18" patternUnits="userSpaceOnUse">' +
+          '<path d="M0 9 Q 9 3, 18 9 T 36 9" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="1.5"/>' +
+          '</pattern></defs>' +
+          '<polygon points="' + seaHex + '" fill="#227298" stroke="#e8cf94" stroke-width="14" stroke-linejoin="round"/>' +
+          '<polygon points="' + seaHex + '" fill="url(#wavePattern)" pointer-events="none"/>';
+
+        const active = boardClickable();
+
+        S.T.forEach(function (tile, ti) {
+          let pts = "";
+          for (let i = 0; i < 6; i++) {
+            const a = (Math.PI / 180) * (60 * i - 30);
+            pts += (tile.cx + 49 * Math.cos(a)) + "," + (tile.cy + 49 * Math.sin(a)) + " ";
+          }
+          const fill = tile.res === "gurun" ? "#dec588" : RES[tile.res].color;
+          const icon = tile.res === "gurun" ? "🏜️" : RES[tile.res].icon;
+          const robPick = active && S.robbing && (!S.discardQueue || S.discardQueue.length === 0) && ti !== S.robber;
+
+          out += "<g " + (animHex ? 'class="hex-enter" style="animation-delay:' + (ti * 32) + 'ms"' : "") + ">";
+          out += '<polygon points="' + pts + '" fill="' + fill + '" stroke="#f5e6bd" stroke-width="3.5" ' +
+            (robPick ? 'class="pulse-slot" onclick="onClickTile(' + ti + ')"' : "") + "/>";
+          out += '<text x="' + tile.cx + '" y="' + (tile.cy - 17) + '" text-anchor="middle" font-size="20" pointer-events="none">' + icon + "</text>";
+          if (tile.num) {
+            const hot = tile.num === 6 || tile.num === 8;
+            out += '<circle cx="' + tile.cx + '" cy="' + (tile.cy + 12) + '" r="16.5" fill="#fbf2d9" stroke="#8a6836" stroke-width="1.5" pointer-events="none"/>';
+            out += '<text x="' + tile.cx + '" y="' + (tile.cy + 16) + '" text-anchor="middle" font-size="16" font-weight="800" fill="' +
+              (hot ? "#c62828" : "#1b2628") + '" pointer-events="none">' + tile.num + "</text>";
+            out += '<text x="' + tile.cx + '" y="' + (tile.cy + 25) + '" text-anchor="middle" font-size="8.5" fill="' +
+              (hot ? "#c62828" : "#1b2628") + '" pointer-events="none">' + pips(tile.num) + "</text>";
+          }
+          out += "</g>";
+        });
+
+        S.ports.forEach(function (pt) {
+          const e = S.E[pt.e];
+          const a = S.V[e.a], b = S.V[e.b];
+          const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+          const d = Math.hypot(mx, my) || 1;
+          const px = mx + (mx / d) * 26, py = my + (my / d) * 26;
+          const isAny = pt.k === "any";
+          out += '<line x1="' + a.x + '" y1="' + a.y + '" x2="' + px + '" y2="' + py + '" stroke="#8a5a2b" stroke-width="5" stroke-linecap="round"/>';
+          out += '<line x1="' + b.x + '" y1="' + b.y + '" x2="' + px + '" y2="' + py + '" stroke="#8a5a2b" stroke-width="5" stroke-linecap="round"/>';
+          out += '<circle cx="' + px + '" cy="' + py + '" r="15.5" fill="#fbf2d9" stroke="#8a6836" stroke-width="1.8"/>';
+          out += '<text x="' + px + '" y="' + (py + (isAny ? 4 : 1)) + '" text-anchor="middle" font-size="' +
+            (isAny ? 12 : 11.5) + '" font-weight="800" fill="#1b2628">' + (isAny ? "3:1" : RES[pt.k].icon) + "</text>";
+          if (!isAny) {
+            out += '<text x="' + px + '" y="' + (py + 11.5) + '" text-anchor="middle" font-size="8.5" font-weight="800" fill="#1b2628">2:1</text>';
+          }
+        });
+
+        const rt = S.T[S.robber];
+        if (rt) {
+          out += '<g pointer-events="none">' +
+            '<circle cx="' + (rt.cx + 23) + '" cy="' + (rt.cy - 6) + '" r="8" fill="#181818" stroke="#fff" stroke-width="1.5"/>' +
+            '<rect x="' + (rt.cx + 15) + '" y="' + (rt.cy + 1) + '" width="16" height="16" rx="6" fill="#181818" stroke="#fff" stroke-width="1.5"/>' +
+            "</g>";
+        }
+
+        const showE = active && !S.robbing && (S.phase === "setup" ? S.setupStep === "road" : toolMode === "road" || S.freeRoads > 0);
+        S.E.forEach(function (e, ei) {
+          const a = S.V[e.a], b = S.V[e.b];
+          if (e.o !== null) {
+            const fresh = !knownPieces.has("e" + ei);
+            knownPieces.add("e" + ei);
+            out += "<g " + (fresh ? 'class="piece-enter"' : "") + ">" +
+              '<line x1="' + a.x + '" y1="' + a.y + '" x2="' + b.x + '" y2="' + b.y + '" stroke="#181818" stroke-width="10" stroke-linecap="round"/>' +
+              '<line x1="' + a.x + '" y1="' + a.y + '" x2="' + b.x + '" y2="' + b.y + '" stroke="' + S.P[e.o].color + '" stroke-width="6" stroke-linecap="round"/>' +
+              "</g>";
+          } else if (showE && validE(ei)) {
+            out += '<line class="pulse-slot" onclick="onClickEdge(' + ei + ')" x1="' + a.x + '" y1="' + a.y + '" x2="' + b.x + '" y2="' + b.y + '" stroke="#ffffff" stroke-width="10" stroke-dasharray="6 5" stroke-linecap="round"/>';
+          }
+        });
+
+        const showV = active && !S.robbing && (S.phase === "setup" ? S.setupStep === "settle" : toolMode === "settle");
+        S.V.forEach(function (v, vi) {
+          if (v.o !== null) {
+            const col = S.P[v.o].color;
+            const upg = active && toolMode === "city" && validV(vi);
+            const key = (v.c ? "c" : "s") + vi;
+            const fresh = !knownPieces.has(key);
+            knownPieces.add(key);
+
+            if (v.c) {
+              out += "<g " + (fresh ? 'class="piece-enter"' : "") + ">" +
+                '<path d="M' + (v.x - 13) + " " + (v.y + 10) + " V" + (v.y - 4) + " L" + (v.x - 5) + " " + (v.y - 12) + " L" + (v.x + 2) + " " +
+                (v.y - 4) + " H" + (v.x + 13) + " V" + (v.y + 10) + ' Z" fill="' + col + '" stroke="#181818" stroke-width="2.5"/>' +
+                "</g>";
+            } else {
+              out += "<g " + (fresh ? 'class="piece-enter"' : "") + ">" +
+                "<path " + (upg ? 'class="pulse-slot" onclick="onClickVertex(' + vi + ')"' : "") +
+                ' d="M' + (v.x - 9) + " " + (v.y + 9) + " V" + (v.y - 2) + " L" + v.x + " " + (v.y - 11) + " L" + (v.x + 9) + " " +
+                (v.y - 2) + " V" + (v.y + 9) + ' Z" fill="' + col + '" stroke="' + (upg ? "#fff" : "#181818") + '" stroke-width="2.5"/>' +
+                "</g>";
+            }
+          } else if (showV && validV(vi)) {
+            out += '<circle class="pulse-slot" onclick="onClickVertex(' + vi + ')" cx="' + v.x + '" cy="' + v.y + '" r="10.5" fill="#ffffff" stroke="#181818" stroke-width="2"/>';
+          }
+        });
+
+        return out;
+      }
+
+      function pushRoll(kind, a, b) {
+        if (!S.rollHist) S.rollHist = [];
+        if (!S.rollFreq) S.rollFreq = {};
+        S.rollHist.unshift({ p: S.cur, a: a, b: b, k: kind, n: S.turn || 0 });
+        if (S.rollHist.length > 40) S.rollHist.length = 40;
+        if (kind === "main") S.rollFreq[a + b] = (S.rollFreq[a + b] || 0) + 1;
+      }
+
+      function diceHistoryMarkup() {
+        const H = (S && S.rollHist) || [];
+        const F = (S && S.rollFreq) || {};
+        const last = H[0];
+        const maxF = Math.max(1, ...[2,3,4,5,6,7,8,9,10,11,12].map(function (x) { return F[x] || 0; }));
+        const lastBox = last
+          ? '<div style="display:flex;align-items:center;gap:10px;margin:6px 0"><span style="font-size:2rem">' + DICE_GLYPHS[last.a - 1] + DICE_GLYPHS[last.b - 1] + '</span>' +
+            '<div><b style="font-size:1.3rem;' + (last.a + last.b === 7 ? 'color:var(--danger)' : '') + '">' + (last.a + last.b) + '</b><br><small><span class="dot" style="background:' + S.P[last.p].color + ';width:9px;height:9px"></span>' + S.P[last.p].name + (last.k === "order" ? " · penentu giliran" : (last.a + last.b === 7 ? " · 🦹 Perampok!" : "")) + '</small></div></div>'
+          : '<small style="color:var(--ink-muted)">Belum ada lemparan dadu.</small>';
+        const bars = '<div style="display:flex;gap:3px;align-items:flex-end;height:58px;margin:8px 0 2px">' +
+          [2,3,4,5,6,7,8,9,10,11,12].map(function (x) {
+            const c = F[x] || 0;
+            return '<div style="flex:1;text-align:center;font-size:0.7rem"><div style="height:' + Math.round((c / maxF) * 38) + 'px;background:' + (x === 7 ? 'var(--danger)' : (x === 6 || x === 8 ? 'var(--accent)' : 'var(--sea)')) + ';border-radius:3px 3px 0 0;min-height:2px"></div>' + x + '<br><b>' + c + '</b></div>';
+          }).join("") + '</div>';
+        const list = H.length
+          ? '<div style="max-height:170px;overflow-y:auto;display:grid;gap:4px">' + H.map(function (h) {
+              const s = h.a + h.b;
+              return '<div class="log-item" style="display:flex;justify-content:space-between;gap:6px"><span><span class="dot" style="background:' + S.P[h.p].color + ';width:9px;height:9px"></span>' + S.P[h.p].name +
+                (h.k === "order" ? ' <small>(penentu)</small>' : '') + '</span><span>' + DICE_GLYPHS[h.a - 1] + DICE_GLYPHS[h.b - 1] + ' <b' + (s === 7 ? ' style="color:var(--danger)"' : '') + '>' + s + '</b></span></div>';
+            }).join("") + '</div>'
+          : "";
+        return '<div class="subcard" style="margin-top:10px"><b>🎲 Lemparan Dadu</b>' + lastBox +
+          (H.length ? '<small style="color:var(--ink-muted)">Frekuensi angka (fase utama):</small>' + bars + '<div style="margin-top:6px"><b>📜 Riwayat (' + H.length + ')</b><div style="margin-top:6px">' + list + '</div></div>' : '') + '</div>';
+      }
+
+      function diceChipHTML() {
+        if (!S || !S.dice) return '<span class="dice-chip">🎲 —</span>';
+        const a = S.dice[0], b = S.dice[1];
+        const txt = DICE_GLYPHS[a - 1] + " " + DICE_GLYPHS[b - 1] + " = " + (a + b);
+        if (S.rollId !== lastShownRollId) {
+          lastShownRollId = S.rollId;
+          const ov = document.getElementById("diceOverlay");
+          if (ov) {
+            ov.classList.add("show");
+            let n = 0;
+            const iv = setInterval(function () {
+              n++;
+              if (n > 9) {
+                clearInterval(iv);
+                ov.textContent = txt;
+                setTimeout(function () { ov.classList.remove("show"); }, 1250);
+                return;
+              }
+              ov.textContent =
+                DICE_GLYPHS[Math.floor(Math.random() * 6)] + " " + DICE_GLYPHS[Math.floor(Math.random() * 6)];
+            }, 65);
+          }
+        }
+        return '<span class="dice-chip">' + txt + "</span>";
+      }
+
+      function publicUrlNoticeMarkup(codeForSample) {
+        if (detectShareEnvironment().source === "claude") {
+          return '<div class="subcard" style="text-align:left;font-size:0.84rem"><b>🔗 QR mengarah ke Claude:</b> <span style="word-break:break-all;color:var(--ink-muted)">' + CLAUDE_URL + '</span><br><small>Pemain harus masuk akun Claude dan diberi akses Contributor pada artifact ini (menu Share) agar bisa ikut bermain.</small></div>';
+        }
+        const env = detectShareEnvironment();
+        if (env.source === "auto") {
+          return (
+            '<div class="subcard" style="text-align:left;font-size:0.84rem">' +
+            '<b>🔗 URL Aplikasi Terdeteksi:</b> <span style="word-break:break-all;color:var(--ink-muted)">' + env.baseUrl + "</span>" +
+            '<details style="margin-top:4px"><summary style="cursor:pointer;font-weight:700">Ubah URL publik secara manual (opsional)</summary>' +
+            '<div class="row"><input id="pubUrlInp" placeholder="https://..." value="' + customPublicBaseUrl + '" style="flex:1;min-width:180px"/>' +
+            '<button class="sm" onclick="saveCustomPublicUrl(document.getElementById(\'pubUrlInp\').value)">Simpan</button></div></details></div>'
+          );
+        }
+
+        return (
+          '<div class="url-warning-box">' +
+          '<div style="font-weight:800;color:var(--warn)">⚠️ Link Share Gemini Canvas (Opsional untuk Scan dari HP lain)</div>' +
+          '<small style="display:block;margin:3px 0 6px">' +
+          'Saat ini halaman berjalan di preview sandbox (<code>' + window.location.protocol + '//</code>). Jika ingin scan QR dari HP lain, tempelkan <b>Link Share Gemini Canvas</b> kamu di bawah agar QR otomatis memuat <code>#room=' + codeForSample + '&p=1</code>:' +
+          "</small>" +
+          '<div class="row" style="margin:4px 0 0">' +
+          '<input id="pubUrlInp" placeholder="Tempel Link Share Gemini Canvas di sini..." value="' + customPublicBaseUrl + '" style="flex:1;min-width:200px"/>' +
+          '<button class="sm" onclick="saveCustomPublicUrl(document.getElementById(\'pubUrlInp\').value)">Terapkan ke QR</button>' +
+          "</div></div>"
+        );
+      }
+
+      function qrCardsMarkup(roomCode, playersList) {
+        return playersList
+          .map(function (p, idx) {
+            const url = buildPlayerJoinUrl(roomCode, idx + 1);
+            const svgStr = PureQR.toSVG(url);
+            return (
+              '<div class="qr-card">' +
+              '<div><span class="dot" style="background:' + p.color + '"></span><b>' + p.name + " (Pemain " + (idx + 1) + ")</b></div>" +
+              '<div class="qr-mount">' + svgStr + "</div>" +
+              '<div style="font-size:0.75rem;color:#334155;word-break:break-all;margin-bottom:6px">' + url + "</div>" +
+              '<div class="row" style="justify-content:center;margin:4px 0 0">' +
+              '<button class="sm outline" style="color:#162226;border-color:#5c3818" onclick="copyText(\'' + url + '\', this)">📋 Salin Link</button>' +
+              '<button class="sm" onclick="openPhoneSim(\'' + roomCode + '\', ' + idx + ')">📱 Buka Kontroler HP</button>' +
+              "</div></div>"
+            );
+          })
+          .join("");
+      }
+
+      function discardWidget(pIdx) {
+        const p = S.P[pIdx];
+        const tot = RES_KEYS.reduce(function (s, k) { return s + p.r[k]; }, 0);
+        const need = Math.floor(tot / 2);
+        return (
+          '<div class="subcard" style="border-color:var(--danger)">' +
+          '<div style="font-weight:800;color:var(--danger)">⚠️ Dadu 7: ' + p.name + " wajib buang " + need + " kartu (punya " + tot + ")</div>" +
+          '<div class="res-grid">' +
+          RES_KEYS.map(function (k) {
+            return (
+              '<div class="res-box" style="background:' + RES[k].color + '">' +
+              '<div class="ico">' + RES[k].icon + "</div>" +
+              '<div style="font-size:0.78rem">Ada: ' + p.r[k] + "</div>" +
+              '<input id="d_' + k + '" type="number" min="0" max="' + p.r[k] + '" value="0" style="width:88%;padding:3px;text-align:center;margin-top:3px"/>' +
+              "</div>"
+            );
+          }).join("") +
+          "</div>" +
+          '<button class="big-thumb" onclick="confirmDiscard(' + pIdx + ')" style="width:100%;margin-top:6px">Buang ' + need + " Kartu</button>" +
+          "</div>"
+        );
+      }
+
+      function phoneGuidanceText(viewerIdx) {
+        const myTurn = S.cur === viewerIdx && S.phase !== "over";
+        if (!myTurn) return "Menunggu giliran " + S.P[S.cur].name + " selesai…";
+        if (S.phase === "order") return "Ketuk tombol Lempar Dadu Penentu di bawah!";
+        if (S.phase === "setup") {
+          return S.setupStep === "settle"
+            ? "Ketuk titik putih berkedip di papan meja untuk membangun Rumah!"
+            : "Ketuk garis berkedip di sebelah rumahmu untuk memasang Jalan!";
+        }
+        if (S.phase === "main") {
+          if (!S.rolled) return "Langkah 1: Ketuk Lempar Dadu!";
+          if (S.robbing) return "Ketuk salah satu petak pulau di papan meja untuk memindahkan Perampok!";
+          if (toolMode === "road") return "Ketuk garis berkedip di papan meja untuk memasang Jalan!";
+          if (toolMode === "settle") return "Ketuk titik putih berkedip di papan meja untuk membangun Rumah!";
+          if (toolMode === "city") return "Ketuk rumahmu yang berkedip di papan meja untuk naik ke Kota!";
+          return "Bangun, berdagang, mainkan kartu, atau ketuk Akhiri Giliran.";
+        }
+        return S.msg;
+      }
+
+      function resGridMarkup(p) {
+        return '<div class="res-grid">' + RES_KEYS.map(function (k) {
+          return '<div class="res-box" style="background:' + RES[k].color + '"><div class="ico">' + RES[k].icon + "</div>" +
+            '<div class="num">' + p.r[k] + '</div><div class="nm">' + RES[k].label + "</div></div>";
+        }).join("") + "</div>";
+      }
+
+      function tradeFormMarkup(viewerIdx, canMain, offer) {
+        return (
+            '<div class="subcard"><div style="font-weight:800;margin-bottom:4px">⚖️ Perdagangan Bank & Pemain</div>' +
+            '<div class="row"><span>Bank:</span><select id="bGive">' +
+            RES_KEYS.map(function (k) { return '<option value="' + k + '">' + RES[k].icon + " " + RES[k].label + " (" + portRatio(k, viewerIdx) + ":1)</option>"; }).join("") +
+            '</select><span>→ 1</span><select id="bWant">' +
+            RES_KEYS.map(function (k) { return '<option value="' + k + '">' + RES[k].icon + " " + RES[k].label + "</option>"; }).join("") +
+            '</select><button class="sm outline" onclick="doBankTrade()" ' + (!canMain ? "disabled" : "") + ">Tukar</button></div>" +
+            '<div class="row"><span>Beri</span><select id="oGiveNum">' +
+            [1, 2, 3, 4].map(function (n) { return '<option value="' + n + '">' + n + "</option>"; }).join("") +
+            '</select><select id="oGiveRes">' +
+            RES_KEYS.map(function (k) { return '<option value="' + k + '">' + RES[k].icon + " " + RES[k].label + "</option>"; }).join("") +
+            '</select><span>Minta</span><select id="oWantNum">' +
+            [1, 2, 3, 4].map(function (n) { return '<option value="' + n + '">' + n + "</option>"; }).join("") +
+            '</select><select id="oWantRes">' +
+            RES_KEYS.map(function (k) { return '<option value="' + k + '">' + RES[k].icon + " " + RES[k].label + "</option>"; }).join("") +
+            '</select><button class="sm outline" onclick="sendOffer()" ' + (!canMain || offer ? "disabled" : "") + ">Tawar</button></div>" +
+            (offer && offer.from === viewerIdx
+              ? '<div class="row" style="background:var(--panel);padding:6px 8px;border-radius:10px">' +
+                "<span>Tawaran: <b>" + offer.gn + " " + RES[offer.g].label + "</b> ↔ <b>" + offer.wn + " " + RES[offer.w].label + "</b></span>" +
+                '<button class="sm outline" onclick="cancelOffer()">Batal</button></div>'
+              : "") +
+            "</div>"
+        );
+      }
+
+      function phonePanelMarkup(me) {
+        const p = S.P[me];
+        const offer = S.offer;
+        const myTurn = S.cur === me && S.phase === "main";
+        const canTrade = myTurn && S.rolled && !S.robbing && !(S.discardQueue && S.discardQueue.length);
+        const total = RES_KEYS.reduce(function (t, k) { return t + p.r[k]; }, 0);
+        let html = '<div style="font-weight:800;margin:4px 0">🎒 Bahan kamu (' + total + " kartu)</div>" + resGridMarkup(p);
+        if (offer && offer.from !== me) {
+          const rejected = offer.no.indexOf(me) !== -1;
+          html += '<div class="subcard" style="border:3px solid var(--accent);background:var(--accent-soft)">' +
+            '<div style="font-weight:800;font-size:1.05rem">🔔 Tawaran tukar dari ' + S.P[offer.from].name + "</div>" +
+            "<div>Dia memberi <b>" + offer.gn + " " + RES[offer.g].icon + " " + RES[offer.g].label + "</b>, minta <b>" + offer.wn + " " + RES[offer.w].icon + " " + RES[offer.w].label + "</b>.</div>" +
+            '<div class="row">' + (rejected ? "<small>Kamu menolak tawaran ini.</small>" :
+              '<button class="big-thumb" onclick="acceptOffer(' + me + ')" ' + (p.r[offer.w] < offer.wn ? "disabled" : "") + ">✅ Terima</button>" +
+              '<button class="big-thumb outline" onclick="rejectOffer(' + me + ')">❌ Tolak</button>') + "</div></div>";
+        }
+        if (myTurn) html += tradeFormMarkup(me, canTrade, offer);
+        html += '<div class="subcard"><small style="color:var(--ink-muted)">🏝️ Dadu, pembangunan & kartu dimainkan di iPad. Tukar bahan bisa dari HP saat giliranmu setelah dadu dilempar.</small></div>';
+        return html;
+      }
+
+      function actionPanelMarkup(viewerIdx) {
+        const p = S.P[viewerIdx];
+        const myTurn = S.cur === viewerIdx && S.phase !== "over";
+        const rem = pieceStock(viewerIdx);
+        const canMain = myTurn && S.phase === "main" && S.rolled && !S.robbing;
+        const canDev = myTurn && S.phase === "main" && !S.robbing && !S.devUsed;
+        const offer = S.offer;
+        const hideTrade = !!S.isDuelQR;
+        if ((S.devPick || S.stealPick) && S.cur === viewerIdx) return choicePickerMarkup();
+
+        if (S.discardQueue && S.discardQueue.length > 0) {
+          const dIdx = S.discardQueue[0];
+          if (!S.isDuelQR || dIdx === viewerIdx) return discardWidget(dIdx);
+          return '<div class="subcard">⏳ Menunggu <b>' + S.P[dIdx].name + "</b> membuang kartu…</div>";
+        }
+
+        if (S.phase === "order") {
+          return (
+            '<div class="subcard">' +
+            '<div class="row"><button class="big-thumb" onclick="rollOrder()" ' + (!myTurn ? "disabled" : "") + ' style="width:100%">' +
+            "🎲 " + (myTurn ? "Lempar Dadu Penentu Giliran" : "Menunggu " + S.P[S.cur].name) +
+            "</button></div>" +
+            '<div class="row">' +
+            S.P.map(function (pl, i) {
+              return (
+                '<span class="pill" style="' + (S.ordTie.indexOf(i) !== -1 ? "" : "opacity:0.45") + '">' +
+                '<span class="dot" style="background:' + pl.color + ';width:10px;height:10px"></span>' +
+                pl.name + ": <b>" + (S.ordScores[i] || "—") + "</b></span>"
+              );
+            }).join("") +
+            "</div></div>"
+          );
+        }
+
+        let html = hideTrade ? "" :
+          '<div class="res-grid">' +
+          RES_KEYS.map(function (k) {
+            return (
+              '<div class="res-box" style="background:' + RES[k].color + '">' +
+              '<div class="ico">' + RES[k].icon + "</div>" +
+              '<div class="num">' + p.r[k] + "</div>" +
+              '<div class="nm">' + RES[k].label + "</div></div>"
+            );
+          }).join("") +
+          "</div>";
+
+        if (myTurn && S.phase === "main") {
+          html +=
+            '<div class="row">' +
+            '<button class="big-thumb" onclick="rollTurnDice()" ' + (S.rolled || S.robbing ? "disabled" : "") + ">🎲 Lempar Dadu</button>" +
+            '<button class="big-thumb outline" onclick="passTurn()" ' + (!canMain ? "disabled" : "") + ">⏭️ Akhiri Giliran</button>" +
+            '<span id="panelTurnTimer" class="pill"></span>' +
+            "</div>" +
+            '<div class="subcard"><div style="font-weight:800;margin-bottom:4px">🔨 Konstruksi & Kartu</div><div class="row">' +
+            '<button class="outline ' + (toolMode === "road" ? "active-tool" : "") + '" onclick="setTool(\'road\')" ' +
+            (!canMain || !canBuy(viewerIdx, "road") ? "disabled" : "") + ">🛣️ Jalan (" + rem.road + ")</button>" +
+            '<button class="outline ' + (toolMode === "settle" ? "active-tool" : "") + '" onclick="setTool(\'settle\')" ' +
+            (!canMain || !canBuy(viewerIdx, "settle") ? "disabled" : "") + ">🏠 Rumah (" + rem.settle + ")</button>" +
+            '<button class="outline ' + (toolMode === "city" ? "active-tool" : "") + '" onclick="setTool(\'city\')" ' +
+            (!canMain || !canBuy(viewerIdx, "city") ? "disabled" : "") + ">🏰 Kota (" + rem.city + ")</button>" +
+            '<button class="outline" onclick="buyDev()" ' + (!canMain || !canBuy(viewerIdx, "dev") ? "disabled" : "") + ">🃏 Beli (" + S.deck.length + ")</button>" +
+            '</div><small style="color:var(--ink-muted)">Jalan: 🌲🧱 · Rumah: 🌲🧱🌾🐑 · Kota: 2🌾3🪨 · Kartu: 🌾🐑🪨</small></div>' +
+            (hideTrade ? "" : tradeFormMarkup(viewerIdx, canMain, offer));
+        }
+
+        if (!hideTrade && offer && offer.from !== viewerIdx) {
+          const rejected = offer.no.indexOf(viewerIdx) !== -1;
+          html +=
+            '<div class="subcard" style="border-color:var(--accent)">' +
+            "<div>🤝 <b>" + S.P[offer.from].name + "</b> memberi <b>" + offer.gn + " " + RES[offer.g].label + "</b>, minta <b>" + offer.wn + " " + RES[offer.w].label + "</b>.</div>" +
+            '<div class="row">' +
+            (rejected
+              ? "<small>Kamu menolak tawaran ini.</small>"
+              : '<button class="sm" onclick="acceptOffer(' + viewerIdx + ')" ' + (p.r[offer.w] < offer.wn ? "disabled" : "") + ">Terima</button>" +
+                '<button class="sm outline" onclick="rejectOffer(' + viewerIdx + ')">Tolak</button>') +
+            "</div></div>";
+        }
+
+        const needsChoice = false;
+        html +=
+          '<div class="subcard"><b>🃏 Kartu Pengembangan (' + p.dev.length + ")</b>" +
+          (needsChoice
+            ? '<div class="row"><small>Pilih bahan kartu:</small><select id="dcRes1">' +
+              RES_KEYS.map(function (k) { return '<option value="' + k + '">' + RES[k].icon + " " + RES[k].label + "</option>"; }).join("") +
+              '</select><select id="dcRes2">' +
+              RES_KEYS.map(function (k) { return '<option value="' + k + '">' + RES[k].icon + " " + RES[k].label + "</option>"; }).join("") +
+              "</select></div>"
+            : "") +
+          '<div class="dev-grid">' +
+          (p.dev.length
+            ? p.dev
+                .map(function (d, idx) {
+                  const m = DEV_META[d.k];
+                  const dis = d.k === "v" || !canDev || d.boughtTurn >= S.turn;
+                  return (
+                    '<button class="outline dev-btn" onclick="useDev(' + idx + ')" ' + (dis ? "disabled" : "") + ">" +
+                    "<b>" + m.title + "</b><small>" + m.desc + (d.boughtTurn >= S.turn && d.k !== "v" ? " (Giliran depan)" : "") + "</small></button>"
+                  );
+                })
+                .join("")
+            : '<small style="color:var(--ink-muted)">Belum ada kartu pengembangan.</small>') +
+          "</div></div>";
+
+        return html;
+      }
+
+      function profileBox(pIdx) {
+        const p = S.P[pIdx];
+        return (
+          '<details class="subcard"><summary style="cursor:pointer;font-weight:800">⚙️ Profil & Warna (' + p.name + ")</summary>" +
+          '<div class="row"><input id="pNameInp" maxlength="10" value="' + p.name + '" style="width:9em"/>' +
+          '<button class="sm outline" onclick="saveProfile(' + pIdx + ')">Simpan</button></div>' +
+          '<div class="row">' +
+          PALETTE.map(function (c) {
+            const taken = S.P.some(function (pl, i) { return i !== pIdx && pl.color === c.hex; });
+            const sel = p.color === c.hex;
+            return (
+              '<button onclick="setColor(' + pIdx + ", '" + c.hex + '\')" ' + (taken ? "disabled" : "") +
+              ' style="background:' + c.hex + ";color:#fff;width:34px;height:34px;padding:0;border:3px solid " +
+              (sel ? "var(--ink)" : "transparent") + '">' + (sel ? "✓" : taken ? "×" : "") + "</button>"
+            );
+          }).join("") +
+          "</div></details>"
+        );
+      }
+
+      function renderScoreList(secretOwner) {
+        return S.P.map(function (p, i) {
+          const cards = RES_KEYS.reduce(function (s, k) { return s + p.r[k]; }, 0);
+          const rem = pieceStock(i);
+          const vp = getVP(i, secretOwner === i || S.phase === "over");
+          const pct = Math.min(100, (vp / 10) * 100);
+          return (
+            '<div class="player-card ' + (i === S.cur ? "turn-now" : "") + '">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center">' +
+            '<div><span class="dot" style="background:' + p.color + '"></span><b>' + p.name + "</b>" +
+            (S.armyOwner === i ? ' <span title="Tentara Terbesar (+2 VP)">🛡️</span>' : "") +
+            (S.roadOwner === i ? ' <span title="Jalan Terpanjang (+2 VP)">🛣️</span>' : "") +
+            (i === S.cur ? ' <span class="pill" style="margin-left:4px">Giliran</span>' : "") +
+            '</div><b style="font-size:1.18rem">' + vp + " / 10 VP</b></div>" +
+            '<div class="vp-bar-bg"><div class="vp-bar-fill" style="width:' + pct + "%;background:" + p.color + '"></div></div>' +
+            '<div style="display:flex;justify-content:space-between;font-size:0.8rem;color:var(--ink-muted);margin-top:5px;flex-wrap:wrap;gap:4px">' +
+            "<span>🎴 " + cards + " kartu · 🃏 " + p.dev.length + " dev · ⚔️ " + p.knights + "</span>" +
+            "<span>Sisa: 🛣️" + rem.road + " 🏠" + rem.settle + " 🏰" + rem.city + "</span>" +
+            "</div></div>"
+          );
+        }).join("");
+      }
+
+      function render() {
+        const root = document.getElementById("appRoot");
+        const badge = document.getElementById("badgeMode");
+        const btnQRTop = document.getElementById("btnQRTop");
+        const btnMenu = document.getElementById("btnMenu");
+        if (!root) return;
+
+        // 1. LAYAR UTAMA: MEJA HOST / BUAT ROOM BARU
+        if (!S && route && route.pIdx !== null) {
+          if (btnQRTop) btnQRTop.classList.add("hidden");
+          if (btnMenu) btnMenu.classList.add("hidden");
+          const rc = String(route.room || "").replace(/[^A-Za-z0-9]/g, "");
+          if (badge) badge.textContent = "HP P" + (route.pIdx + 1) + " · " + rc;
+          root.className = "lobby-container";
+          root.innerHTML = '<div class="card" style="text-align:center;padding:28px 16px"><div style="font-size:2.4rem">⏳</div>' +
+            "<h2>Menunggu iPad memulai permainan</h2><p style=\"color:var(--ink-muted)\">Room <b>" + rc + "</b> · Pemain " + (route.pIdx + 1) +
+            ". Halaman ini berganti otomatis saat permainan dimulai di iPad.</p></div>";
+          return;
+        }
+        if (!S) {
+          if (btnQRTop) btnQRTop.classList.add("hidden");
+          if (btnMenu) btnMenu.classList.add("hidden");
+          if (badge) badge.textContent = "Meja Utama · Room " + draftCode;
+          root.className = "lobby-container";
+
+          const previewPlayers = Array.from({ length: lobbyPlayers }, function (_, i) {
+            return { name: PALETTE[i].name, color: PALETTE[i].hex };
+          });
+
+          root.innerHTML =
+            '<div class="card">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px">' +
+            '<div><h1 style="margin:0;font-size:1.95rem">🏝️ Pulau Saudagar — Catan Universe Edition</h1>' +
+            '<p style="margin:2px 0 0;color:var(--ink-muted)">Bangun pemukiman, berdagang sumber daya, dan raih <b>10 Poin Kemenangan (VP)</b>.</p></div>' +
+            '<div class="row" style="margin:0">' +
+            '<span class="pill" style="font-size:0.95rem;border-color:var(--accent)">KODE ROOM: <b style="color:var(--accent);letter-spacing:2px">' + draftCode + "</b></span>" +
+            '<button class="sm outline" onclick="rerollDraftCode()">🔄 Acak Kode Room</button>' +
+            "</div></div>" +
+
+            '<div class="subcard" style="border-color:var(--accent)">' +
+            '<div class="row"><b>👥 Jumlah Pemain:</b>' +
+            [2, 3, 4].map(function (n) {
+              return '<button class="sm ' + (lobbyPlayers === n ? "" : "outline") + '" onclick="pickLobbyPlayers(' + n + ')">' +
+                (n === 2 ? "2 Pemain (Duel Catan)" : n + " Pemain") + "</button>";
+            }).join("") +
+            "</div>" +
+
+            '<div class="row"><label for="lobLimit"><b>⏱️ Waktu per Giliran:</b></label>' +
+            '<select id="lobLimit" onchange="lobbyLimit = Number(this.value)">' +
+            '<option value="60" ' + (lobbyLimit === 60 ? "selected" : "") + ">60 detik (Standar)</option>" +
+            '<option value="30" ' + (lobbyLimit === 30 ? "selected" : "") + ">30 detik (Cepat)</option>" +
+            '<option value="90" ' + (lobbyLimit === 90 ? "selected" : "") + ">90 detik</option>" +
+            '<option value="120" ' + (lobbyLimit === 120 ? "selected" : "") + ">2 menit</option>" +
+            '<option value="0" ' + (lobbyLimit === 0 ? "selected" : "") + ">Tanpa batas</option>" +
+            "</select></div>" +
+
+            '<div style="margin-top:6px"><b>🎮 Mode Permainan:</b><div class="mode-grid">' +
+            '<div class="mode-tile ' + (lobbyMode === "duel" ? "selected" : "") + '" onclick="pickLobbyMode(\'duel\')">' +
+            '<div style="font-size:1.02rem;font-weight:800">📱 Multiplayer Meja & HP (QR Code)</div>' +
+            '<small style="color:var(--ink-muted)">Layar ini jadi papan pulau meja, tiap pemain memindai QR Code dari HP untuk mengendalikan giliran.</small></div>' +
+            '<div class="mode-tile ' + (lobbyMode === "local" ? "selected" : "") + '" onclick="pickLobbyMode(\'local\')">' +
+            '<div style="font-size:1.02rem;font-weight:800">🖥️ Satu Layar (Pass & Play)</div>' +
+            '<small style="color:var(--ink-muted)">Main bergantian langsung di satu perangkat tanpa QR Code.</small></div>' +
+            "</div></div>" +
+
+            (lobbyMode === "duel"
+              ? publicUrlNoticeMarkup(draftCode) + '<div class="qr-grid">' + qrCardsMarkup(draftCode, previewPlayers) + "</div>"
+              : "") +
+
+            '<div class="row" style="margin-top:14px">' +
+            '<button class="big-thumb cta-start" onclick="launchNewMatch()" style="width:100%;font-size:1.15rem">' +
+            "🚀 Mulai Permainan Sekarang</button></div></div>" +
+
+            '<details style="margin-top:14px;padding:9px 12px;border-radius:14px;background:var(--panel-alt);border:2px dashed var(--line)" ' +
+            (joinCodeInput ? "open" : "") + ">" +
+            '<summary style="cursor:pointer;font-weight:700;font-size:0.93rem;color:var(--ink-muted)">📱 Punya Kode Room? Gabung sebagai Pemain HP</summary>' +
+            '<div style="margin-top:8px"><div class="row">' +
+            '<input id="joinRoomBox" placeholder="KODE (cth: KUTA)" maxlength="6" value="' + joinCodeInput + '" oninput="joinCodeInput=this.value.toUpperCase()" style="width:10.5em;text-transform:uppercase;letter-spacing:1px"/>' +
+            '<select id="joinSlotSel" onchange="joinPlayerSlot=Number(this.value)">' +
+            '<option value="1" ' + (joinPlayerSlot === 1 ? "selected" : "") + ">Pemain 1 (HP)</option>" +
+            '<option value="2" ' + (joinPlayerSlot === 2 ? "selected" : "") + ">Pemain 2 (HP)</option>" +
+            '<option value="3" ' + (joinPlayerSlot === 3 ? "selected" : "") + ">Pemain 3 (HP)</option>" +
+            '<option value="4" ' + (joinPlayerSlot === 4 ? "selected" : "") + ">Pemain 4 (HP)</option>" +
+            "</select>" +
+            '<button class="sm outline" onclick="joinRoomAction()">Gabung Room</button>' +
+            "</div></div></details></div>";
+          return;
+        }
+
+        if (btnMenu) btnMenu.classList.remove("hidden");
+        if (btnQRTop) btnQRTop.classList.toggle("hidden", !S.isDuelQR);
+
+        // 2. TAMPILAN KONTROLER HP (#room=KODE&p=1..4)
+        if (S.isDuelQR && route.pIdx !== null) {
+          const me = route.pIdx;
+          if (btnMenu) btnMenu.classList.add("hidden");
+          if (btnQRTop) btnQRTop.classList.add("hidden");
+          if (badge) badge.textContent = "HP P" + (me + 1) + " · " + S.roomCode;
+          root.className = "container phone-layout";
+
+          if (me >= S.P.length) {
+            root.innerHTML = '<div class="card"><p>Ruangan <b>' + S.roomCode + "</b> hanya untuk " + S.P.length + " pemain.</p></div>";
+            return;
+          }
+
+          const p = S.P[me];
+          const isMyTurn = S.cur === me && S.phase !== "over";
+          root.innerHTML =
+            '<div class="card">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px">' +
+            '<div><span class="dot" style="background:' + p.color + '"></span><b style="font-size:1.22rem">' + p.name + "</b></div>" +
+            '<div class="row" style="margin:0">' + diceChipHTML() + '<span class="pill">' + getVP(me, true) + " / 10 VP</span>" +
+            "</div></div>" +
+            '<div class="banner ' + (isMyTurn ? "my-turn-banner" : "") + '">' +
+            (isMyTurn ? "🔔 <b>GILIRANMU!</b> Mainkan di iPad." : "Giliran " + S.P[S.cur].name + " (dimainkan di iPad).") + "</div>" +
+            '<div style="font-size:0.86rem;color:var(--ink-muted);margin-bottom:6px">' + S.msg + "</div>" +
+            phonePanelMarkup(me) +
+            diceHistoryMarkup() +
+            profileBox(me) +
+            "</div>";
+          tickClocks();
+          return;
+        }
+
+        // 3. TAMPILAN PAPAN MEJA UTAMA (MULTIPLAYER QR ATAU PASS & PLAY)
+        if (badge) badge.textContent = S.isDuelQR ? "Meja · " + S.roomCode : "1 Layar · " + S.P.length + "P";
+        root.className = "container duel-layout";
+
+        const curP = S.P[S.cur];
+        const hint = toolMode
+          ? "Ketuk slot " + (toolMode === "road" ? "Jalan" : toolMode === "settle" ? "Rumah" : "Kota") + " yang berkedip di pulau"
+          : S.stealPick
+          ? "Pilih pemain yang mau dirampok di panel"
+          : S.devPick
+          ? "Pilih bahan untuk kartu " + (S.devPick.k === "m" ? "Monopoli" : "Panen")
+          : S.robbing && (!S.discardQueue || S.discardQueue.length === 0)
+          ? "Ketuk petak pulau lain untuk memindahkan Perampok"
+          : S.phase === "setup"
+          ? "Penempatan awal: pasang " + (S.setupStep === "settle" ? "Rumah" : "Jalan") + " untuk " + curP.name
+          : "Target kemenangan: 10 VP · Pelabuhan & Gelar (+2 VP) aktif";
+
+        if (!S.isDuelQR && passCurtain && S.phase === "main") {
+          root.innerHTML =
+            '<div class="board-frame">' +
+            '<div class="board-bar"><b>🏝️ Peta Pulau Saudagar</b><span id="boardTurnTimer" class="pill"></span></div>' +
+            '<svg id="board" viewBox="-275 -245 550 490">' + renderBoardMarkup() + "</svg>" +
+            '<div class="board-tip">' + hint + "</div></div>" +
+            '<div class="card" style="text-align:center;padding:28px 16px">' +
+            '<div style="font-size:2.4rem">🔄</div>' +
+            '<h2>Giliran Berikutnya: <span style="color:' + curP.color + '">' + curP.name + "</span></h2>" +
+            '<p style="color:var(--ink-muted)">Serahkan layar ke ' + curP.name + " sebelum menampilkan kartu.</p>" +
+            '<button class="big-thumb" onclick="revealTurnCurtain()">Tampilkan Giliran ' + curP.name + "</button></div>";
+          tickClocks();
+          return;
+        }
+
+        root.innerHTML =
+          '<div class="board-frame">' +
+          '<div class="board-bar"><b>🏝️ Peta Pulau Saudagar ' + (S.isDuelQR ? "· Kode " + S.roomCode : "") + '</b><span id="boardTurnTimer" class="pill"></span></div>' +
+          '<svg id="board" viewBox="-275 -245 550 490">' + renderBoardMarkup() + "</svg>" +
+          '<div class="board-tip">✨ ' + hint + "</div></div>" +
+
+          '<div class="card">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px">' +
+          '<div><span class="dot" style="background:' + curP.color + '"></span><b style="font-size:1.15rem">' +
+          (S.phase === "over" ? "Pertandingan Selesai" : "Giliran " + curP.name) + "</b></div>" +
+          '<div class="row" style="margin:0">' + diceChipHTML() +
+          (S.isDuelQR ? '<button class="sm outline" onclick="toggleQRModal()">📱 QR HP</button>' : "") +
+          "</div></div>" +
+
+          '<div class="banner">' + S.msg + "</div>" +
+
+          (!S.isDuelQR
+            ? actionPanelMarkup(S.cur)
+            : S.discardQueue && S.discardQueue.length > 0
+            ? discardWidget(S.discardQueue[0])
+            : S.phase === "order"
+            ? '<div class="subcard"><button class="big-thumb" onclick="rollOrder()">🎲 Lempar Dadu (' + curP.name + ")</button></div>"
+            : actionPanelMarkup(S.cur)) +
+
+          '<div style="margin-top:10px">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">' +
+          '<b>🏆 Papan Skor</b><small style="color:var(--ink-muted)">Bank: ' +
+          RES_KEYS.map(function (k) { return RES[k].icon + bankLeft(k); }).join(" ") + " · 🃏" + S.deck.length + "</small></div>" +
+          renderScoreList(S.isDuelQR ? null : S.cur) + "</div>" +
+          diceHistoryMarkup() +
+
+          (!S.isDuelQR ? profileBox(S.cur) : "") +
+
+          '<div class="subcard"><b style="display:block;margin-bottom:4px">📜 Riwayat Pertandingan</b><div class="log-box">' +
+          ((S.logs || []).map(function (l) { return '<div class="log-item">' + l.text + "</div>"; }).join("") || "<small>Belum ada catatan.</small>") +
+          "</div></div></div>";
+
+        tickClocks();
+      }
+
+      // =========================================================================
+      // 9. NAVIGASI, MODAL QR, COPY & ERROR BOUNDARY
+      // =========================================================================
+      window.joinRoomAction = async function () {
+        const box = document.getElementById("joinRoomBox");
+        const slotSel = document.getElementById("joinSlotSel");
+        const code = (box ? box.value : "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+        const slot = Number(slotSel ? slotSel.value : 1);
+        if (code.length < 2) return openAlert("Masukkan kode ruangan 4 huruf.");
+
+        let found = readLocalRoom(code);
+        if (!found && CloudSync.isActive()) {
+          found = await CloudSync.pull(code);
+        }
+
+        if (!found) {
+          return openAlert('Ruangan "' + code + '" tidak ditemukan. Pastikan kode sama dengan layar meja atau mulai permainan baru.');
+        }
+
+        S = found;
+        toolMode = S.toolMode || null;
+        location.hash = "r-" + code + "-p" + slot;
+        route = parseUrlRoute();
+        sfx.tap();
+        render();
+        tickClocks();
+      };
+
+      window.openPhoneSim = function (code, pIdx) {
+        sfx.tap();
+        // Jika belum dimulai dari lobi, otomatis mulai match dengan draftCode ini agar tab HP langsung tersambung
+        if (!S) {
+          S = buildMatchState(lobbyPlayers, true, lobbyLimit, code);
+          broadcastRoom(S);
+          location.hash = "r-" + code;
+          route = parseUrlRoute();
+          render();
+        }
+        const url = buildPlayerJoinUrl(code, pIdx + 1);
+        window.open(url, "_blank", "noopener,noreferrer");
+      };
+
+      window.returnToTableView = function () {
+        if (!S || !S.roomCode) return;
+        sfx.tap();
+        location.hash = "r-" + S.roomCode;
+        route = parseUrlRoute();
+        render();
+        tickClocks();
+      };
+
+      window.toggleQRModal = function () {
+        if (!S) return;
+        sfx.tap();
+        const host = document.getElementById("modalHost");
+        if (host.innerHTML) {
+          host.innerHTML = "";
+          return;
+        }
+        host.innerHTML =
+          '<div class="modal-bg" onclick="closeModal()">' +
+          '<div class="modal-card" onclick="event.stopPropagation()" style="max-width:680px">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center">' +
+          '<h3 style="margin:0">📱 QR Code & Tautan HP · Room ' + S.roomCode + "</h3>" +
+          '<button class="sm outline" onclick="closeModal()">✕</button></div>' +
+          publicUrlNoticeMarkup(S.roomCode) +
+          '<div class="qr-grid">' + qrCardsMarkup(S.roomCode, S.P) + "</div></div></div>";
+      };
+
+      window.copyText = function (txt, btn) {
+        try {
+          const ta = document.createElement("textarea");
+          ta.value = txt;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          document.body.removeChild(ta);
+          sfx.tap();
+          if (btn) {
+            const prev = btn.textContent;
+            btn.textContent = "✓ Disalin";
+            setTimeout(function () { btn.textContent = prev; }, 1400);
+          }
+        } catch (_) {
+          openAlert(txt);
+        }
+      };
+
+      function openAlert(msg) {
+        document.getElementById("modalHost").innerHTML =
+          '<div class="modal-bg" onclick="closeModal()">' +
+          '<div class="modal-card" onclick="event.stopPropagation()" style="max-width:400px;text-align:center">' +
+          '<p style="font-size:1.03rem;font-weight:700;margin:0 0 14px">' + msg + "</p>" +
+          '<button onclick="closeModal()">OK</button></div></div>';
+      }
+
+      window.confirmBackToLobby = function () {
+        sfx.tap();
+        document.getElementById("modalHost").innerHTML =
+          '<div class="modal-bg" onclick="closeModal()">' +
+          '<div class="modal-card" onclick="event.stopPropagation()" style="max-width:400px;text-align:center">' +
+          '<h3 style="margin:0 0 8px">Buat Room Baru?</h3>' +
+          '<p style="color:var(--ink-muted);margin:0 0 14px">Sesi saat ini akan ditutup dan kamu kembali ke layar pengaturan room baru.</p>' +
+          '<div class="row" style="justify-content:center">' +
+          '<button onclick="goLobby()">Ya, Room Baru</button>' +
+          '<button class="outline" onclick="closeModal()">Batal</button></div></div></div>';
+      };
+
+      window.goLobby = function () {
+        window.closeModal();
+        S = null;
+        toolMode = null;
+        joinCodeInput = "";
+        draftCode = makeRoomCode();
+        location.hash = "";
+        route = parseUrlRoute();
+        render();
+        tickClocks();
+      };
+
+      window.openRulesModal = function () {
+        sfx.tap();
+        document.getElementById("modalHost").innerHTML =
+          '<div class="modal-bg" onclick="closeModal()">' +
+          '<div class="modal-card" onclick="event.stopPropagation()">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center">' +
+          '<h3 style="margin:0">📖 Panduan Pulau Saudagar</h3>' +
+          '<button class="sm outline" onclick="closeModal()">✕</button></div>' +
+          '<ul style="padding-left:18px;margin:10px 0">' +
+          "<li><b>Menang 10 VP:</b> Kumpulkan 10 Poin Kemenangan lewat 🏠 Rumah (1 VP), 🏰 Kota (2 VP), kartu ⭐ VP, 🛣️ <b>Jalan Terpanjang</b> (+2 VP, min. 5 jalan), dan 🛡️ <b>Tentara Terbesar</b> (+2 VP, min. 3 Prajurit).</li>" +
+          "<li><b>Panen & Dadu 7:</b> Angka dadu memanen bahan dari petak yang tidak dijaga Perampok. Dadu 7 memaksa pemilik &gt;7 kartu membuang separuhnya secara manual, menggeser Perampok, dan mencuri 1 kartu lawan.</li>" +
+          "<li><b>Biaya:</b> Jalan (🌲🧱) · Rumah (🌲🧱🌾🐑) · Kota (2🌾3🪨) · Kartu Pengembangan (🌾🐑🪨).</li>" +
+          '</ul><button onclick="closeModal()" style="width:100%">Tutup</button></div></div>';
+      };
+
+      window.closeModal = function () {
+        const host = document.getElementById("modalHost");
+        if (host) host.innerHTML = "";
+      };
+
+      window.addEventListener("hashchange", async function () {
+        route = parseUrlRoute();
+        if (route.room) {
+          let found = readLocalRoom(route.room);
+          if (!found && CloudSync.isActive()) found = await CloudSync.pull(route.room);
+          if (found) {
+            S = found;
+            toolMode = S.toolMode || null;
+          }
+        } else {
+          S = null;
+        }
+        render();
+        tickClocks();
+      });
+
+      // =========================================================================
+      // 10. INISIALISASI SINKRON INSTAN (ANTI BLANK SCREEN)
+      // =========================================================================
+      async function bootApp() {
+        try {
+          route = parseUrlRoute();
+          if (route.room && route.pIdx !== null) {
+            let found = readLocalRoom(route.room);
+            if (!found && CloudSync.isActive()) found = await CloudSync.pull(route.room);
+            if (found) {
+              S = found;
+              toolMode = S.toolMode || null;
+            } else {
+              joinCodeInput = route.room;
+              joinPlayerSlot = route.pIdx + 1;
+            }
+          }
+          render();
+          tickClocks();
+        } catch (err) {
+          const root = document.getElementById("appRoot");
+          if (root) {
+            root.innerHTML =
+              '<div class="lobby-container"><div class="card">' +
+              "<h2>⚠️ Terjadi Kesalahan Memuat Game</h2>" +
+              "<p>" + String(err && err.message ? err.message : err) + "</p>" +
+              '<button onclick="location.reload()">Muat Ulang</button></div></div>';
+          }
+        }
+      }
+
+      if (document.readyState === "loading") {
+        window.addEventListener("DOMContentLoaded", bootApp);
+      } else {
+        bootApp();
+      }
+    })();
+  </script>
+</body>
+</html>
